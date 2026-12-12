@@ -844,3 +844,26 @@ Entry format:
 - Commands run: `backend\.venv\Scripts\pip.exe install langchain-groq`, `backend\.venv\Scripts\python.exe .../scratch/test_live_bedrock.py`, `backend\.venv\Scripts\python.exe -c "... build_graph() policy intent check ..."`
 - Result: Live Groq `openai/gpt-oss-120b` passed direct invoke (`OK`), `with_structured_output`, RAG policy Q&A with citations, off-topic handling, multi-turn `"I want leave"` -> missing fields -> ConfirmCard -> submit -> manager list & approval.
 - Next: final pytest run and commit
+
+
+### 2026-12-12 19:57 | step 6.1 | START
+- Who: Antigravity
+- Work: Verify pytest -v after Groq switch and confirm clean git commit state.
+- Commands run: pending
+- Result: pending
+- Next: run pytest -v and check git log -1
+
+
+### 2026-12-12 20:00 | step 6.1 | DONE
+- Who: Antigravity
+- Work: Verified `pytest -v` (11 passed) after Groq switch and added `*.db-shm`/`*.db-wal` to `.gitignore` before committing `ADDONS_AND_FIXES.md`.
+- Commands run: `git log -1 --oneline`, `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: `eb1bc13` confirmed committed; `11 passed, 2 warnings in 25.91s`.
+- Next: step 6.2 (browser test of the 4 phrases)
+
+### 2026-12-12 20:00 | step 6.2 | START
+- Who: Antigravity
+- Work: Start backend & frontend dev servers and test in the browser: "apply casual leave for me", "I need 2 days off next week", "what's my balance", and "approve pending leaves" (as manager).
+- Commands run: pending
+- Result: pending
+- Next: start uvicorn and vite daemons and run browser subagent

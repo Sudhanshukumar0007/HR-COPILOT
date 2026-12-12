@@ -3,5 +3,7 @@
 node_modules/
 chroma_db/
 *.db
+*.db-shm
+*.db-wal
 __pycache__/
 dist/
