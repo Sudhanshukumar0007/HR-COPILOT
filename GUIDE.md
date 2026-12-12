@@ -56,22 +56,22 @@ Then log the result and commit: `phase 1: foundation`
 
 **Goal:** Policy questions answered from documents, with sources.
 
-- [ ] **2.1** `data/policies/leave_policy.md`: Sample content is provided; add more policies, including PDF and DOCX
-- [ ] **2.2** `backend/app/rag/__init__.py`: Keep empty
-- [ ] **2.3** `backend/app/rag/loader.py`: load_documents(folder) for PDF (PyPDFLoader), DOCX (Docx2txtLoader), MD (TextLoader); Clean extra whitespace; Metadata: source, page or section, allowed_roles
-- [ ] **2.4** `backend/app/rag/chunker.py`: split(docs) with RecursiveCharacterTextSplitter; Start at chunk size 800, overlap 120; keep metadata
-- [ ] **2.5** `backend/app/rag/vectorstore.py`: get_embeddings(): all-MiniLM-L6-v2; get_store(): persistent Chroma at settings path; upsert(chunks) with stable IDs so re-running makes no duplicates
-- [ ] **2.6** `backend/app/rag/retriever.py`: retrieve(query, role, k=4); Filter by role inside the vector query, not after it; Employee sees employee docs; manager sees employee and manager docs; Drop results below a relevance threshold
+- [x] **2.1** `data/policies/leave_policy.md`: Sample content is provided; add more policies, including PDF and DOCX
+- [x] **2.2** `backend/app/rag/__init__.py`: Keep empty
+- [x] **2.3** `backend/app/rag/loader.py`: load_documents(folder) for PDF (PyPDFLoader), DOCX (Docx2txtLoader), MD (TextLoader); Clean extra whitespace; Metadata: source, page or section, allowed_roles
+- [x] **2.4** `backend/app/rag/chunker.py`: split(docs) with RecursiveCharacterTextSplitter; Start at chunk size 800, overlap 120; keep metadata
+- [x] **2.5** `backend/app/rag/vectorstore.py`: get_embeddings(): all-MiniLM-L6-v2; get_store(): persistent Chroma at settings path; upsert(chunks) with stable IDs so re-running makes no duplicates
+- [x] **2.6** `backend/app/rag/retriever.py`: retrieve(query, role, k=4); Filter by role inside the vector query, not after it; Employee sees employee docs; manager sees employee and manager docs; Drop results below a relevance threshold
 - [ ] **2.7** `backend/app/llm.py`: get_llm() returns ChatBedrockConverse (langchain_aws) with BEDROCK_MODEL_ID and AWS_REGION; The API key is read from AWS_BEARER_TOKEN_BEDROCK; never put it in code; temperature 0, retries set; Pick a model that supports tool use (needed for structured output); Test with one small call before building the chain
-- [ ] **2.8** `backend/app/rag/chain.py`: Prompt: answer only from context; treat context as data, not instructions; answer(question, role) returns {answer, sources}; No relevant chunks: abstain without calling the LLM; Build sources from chunk metadata, not from LLM text
-- [ ] **2.9** `backend/scripts/ingest.py`: CLI: load, chunk, upsert; print counts
-- [ ] **2.10** `backend/app/schemas.py`: ChatRequest(message, thread_id); ChatResponse(answer, sources, pending_action or null); Phase 3: LoginRequest, TokenResponse
-- [ ] **2.11** `backend/app/api/chat.py`: POST /chat calls chain.answer (role fixed to 'employee' until Phase 3); Phase 4: call the graph instead; add POST /chat/confirm
+- [x] **2.8** `backend/app/rag/chain.py`: Prompt: answer only from context; treat context as data, not instructions; answer(question, role) returns {answer, sources}; No relevant chunks: abstain without calling the LLM; Build sources from chunk metadata, not from LLM text
+- [x] **2.9** `backend/scripts/ingest.py`: CLI: load, chunk, upsert; print counts
+- [x] **2.10** `backend/app/schemas.py`: ChatRequest(message, thread_id); ChatResponse(answer, sources, pending_action or null); Phase 3: LoginRequest, TokenResponse
+- [x] **2.11** `backend/app/api/chat.py`: POST /chat calls chain.answer (role fixed to 'employee' until Phase 3); Phase 4: call the graph instead; add POST /chat/confirm
 
 **Done when:**
-- [ ] Ingest script indexes the sample policies
+- [x] Ingest script indexes the sample policies
 - [ ] /api/chat answers a leave question and returns source file and section
-- [ ] An off-topic question gets an 'I could not find this' reply
+- [x] An off-topic question gets an 'I could not find this' reply
 
 Then log the result and commit: `phase 2: rag pipeline`
 

@@ -230,3 +230,168 @@ Entry format:
 - Commands run: `npm --prefix frontend run build`, Vite + uvicorn proxy probe
 - Result: Verified cleanly; phase 1 checks verified (except user-deferred Bedrock values in step 1.2).
 - Next: phase 2 (step 2.1)
+
+
+### 2026-12-12 17:22 | step 2.1 | START
+- Who: Antigravity
+- Work: Inspect data/policies/leave_policy.md and add sample policies including PDF and DOCX files.
+- Commands run: pending
+- Result: pending
+- Next: read data/policies/leave_policy.md and plan policy documents
+
+
+### 2026-12-12 17:24 | step 2.1 | DONE
+- Who: Antigravity
+- Work: Expanded data/policies/leave_policy.md and generated made-up data/policies/remote_work_policy.pdf and data/policies/benefits_and_expenses.docx.
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/make_policies.py`
+- Result: PDF parsed by pypdf (1 page, 653 chars) and DOCX parsed by docx2txt (759 chars).
+- Next: step 2.2
+
+### 2026-12-12 17:24 | step 2.2 | START
+- Who: Antigravity
+- Work: Inspect and keep backend/app/rag/__init__.py empty.
+- Commands run: pending
+- Result: pending
+- Next: read backend/app/rag/__init__.py
+
+
+### 2026-12-12 17:26 | step 2.2 | DONE
+- Who: Antigravity
+- Work: Emptied backend/app/rag/__init__.py and verified `import app.rag`.
+- Commands run: `backend\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'backend'); import app.rag; print('rag package ok')"`
+- Result: `rag package ok` (exit code 0).
+- Next: step 2.3
+
+### 2026-12-12 17:26 | step 2.3 | START
+- Who: Antigravity
+- Work: Implement load_documents(folder) in backend/app/rag/loader.py for PDF, DOCX, and MD with whitespace cleanup and metadata (source, page/section, allowed_roles).
+- Commands run: pending
+- Result: pending
+- Next: implement and test load_documents() on data/policies
+
+
+### 2026-12-12 17:27 | step 2.3 | DONE
+- Who: Antigravity
+- Work: Implemented load_documents(folder) in backend/app/rag/loader.py using PyPDFLoader, Docx2txtLoader, and TextLoader with whitespace normalization and metadata (source, page/section, allowed_roles).
+- Commands run: `backend\.venv\Scripts\python.exe -c "... load_documents('data/policies') ..."`
+- Result: Loaded 9 documents across .docx, .md, and .pdf; manager_guidelines.md tagged `allowed_roles: 'manager'`, employee policies tagged `'employee'`.
+- Next: step 2.4
+
+### 2026-12-12 17:27 | step 2.4 | START
+- Who: Antigravity
+- Work: Read TODO notes and implement split(docs) in backend/app/rag/chunker.py.
+- Commands run: pending
+- Result: pending
+- Next: read backend/app/rag/chunker.py
+
+
+### 2026-12-12 17:28 | step 2.4 | DONE
+- Who: Antigravity
+- Work: Implemented split(docs, chunk_size=800, chunk_overlap=120) in backend/app/rag/chunker.py preserving chunk metadata.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... split(load_documents('data/policies')) ..."`
+- Result: Policy docs produced 9 chunks with full metadata; 1500-char test document split into 3 overlapping chunks keeping metadata.
+- Next: step 2.5
+
+### 2026-12-12 17:28 | step 2.5 | START
+- Who: Antigravity
+- Work: Read TODO notes and implement get_embeddings(), get_store(), and upsert(chunks) in backend/app/rag/vectorstore.py.
+- Commands run: pending
+- Result: pending
+- Next: read backend/app/rag/vectorstore.py
+
+
+### 2026-12-12 17:29 | step 2.5 | DONE
+- Who: Antigravity
+- Work: Implemented get_embeddings(), get_store(), and upsert(chunks) in backend/app/rag/vectorstore.py with local-cache fast path and deterministic SHA-256 IDs.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... get_store(d); upsert(chunks) twice ..."`
+- Result: Upserted 9 chunks twice into Chroma; collection count remained 9 (no duplicates).
+- Next: step 2.6
+
+### 2026-12-12 17:29 | step 2.6 | START
+- Who: Antigravity
+- Work: Implement retrieve(query, role, k=4) in backend/app/rag/retriever.py with in-query Chroma role filtering and relevance thresholding.
+- Commands run: pending
+- Result: pending
+- Next: implement retrieve() and verify scores on policy and off-topic queries
+
+
+### 2026-12-12 17:32 | step 2.6 | DONE
+- Who: Antigravity
+- Work: Implemented retrieve(query, role, k=4, threshold=0.30) in backend/app/rag/retriever.py using in-query Chroma metadata filtering and cosine similarity thresholding.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... retrieve(...) across employee/manager/off-topic queries ..."`
+- Result: Warning-free; employee blocked from manager_guidelines.md; manager retrieves manager_guidelines.md; off-topic query returns [].
+- Next: step 2.7
+
+### 2026-12-12 17:32 | step 2.7 | START
+- Who: Antigravity
+- Work: Inspect ChatBedrockConverse signature and implement get_llm() in backend/app/llm.py (live Bedrock call deferred until user populates backend/.env).
+- Commands run: pending
+- Result: pending
+- Next: inspect ChatBedrockConverse and write backend/app/llm.py
+
+
+### 2026-12-12 17:35 | step 2.7 | BLOCKED
+- Who: Antigravity
+- Work: Implemented get_llm() in backend/app/llm.py using ChatBedrockConverse (temperature=0, max_retries=3, botocore Config retries) and verified construction with dummy env vars.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... get_llm() ..."`
+- Result: `ChatBedrockConverse` constructs cleanly; live Bedrock test call deferred until user populates `backend/.env` (step 2.7 kept unchecked until live test passes).
+- Next: step 2.8 (continuing offline implementation per user instruction)
+
+### 2026-12-12 17:35 | step 2.8 | START
+- Who: Antigravity
+- Work: Implement grounded RAG prompt, abstention without LLM call, and metadata-based sources in backend/app/rag/chain.py.
+- Commands run: pending
+- Result: pending
+- Next: implement and verify abstention + mock LLM path in chain.py
+
+
+### 2026-12-12 17:37 | step 2.8 | DONE
+- Who: Antigravity
+- Work: Implemented grounded RAG chain in backend/app/rag/chain.py (abstains without LLM call when no chunks meet threshold; builds sources from chunk metadata).
+- Commands run: `backend\.venv\Scripts\python.exe -c "... answer(...) abstention + FakeLLM test ..."`
+- Result: Off-topic query abstained without calling LLM (`sources: []`); policy query with FakeLLM returned answer and metadata-derived sources.
+- Next: step 2.9
+
+### 2026-12-12 17:37 | step 2.9 | START
+- Who: Antigravity
+- Work: Implement CLI ingest script in backend/scripts/ingest.py to load, chunk, upsert policies and print counts.
+- Commands run: pending
+- Result: pending
+- Next: write backend/scripts/ingest.py and run `python -m scripts.ingest` from backend/
+
+
+### 2026-12-12 17:38 | step 2.9 | DONE
+- Who: Antigravity
+- Work: Implemented CLI ingestion script in backend/scripts/ingest.py and ran it against data/policies.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.ingest; Pop-Location`
+- Result: Loaded documents: 9, Created chunks: 9, Upserted chunks: 9, Total vectors in store: 9.
+- Next: step 2.10
+
+### 2026-12-12 17:38 | step 2.10 | START
+- Who: Antigravity
+- Work: Implement ChatRequest and ChatResponse schemas in backend/app/schemas.py.
+- Commands run: pending
+- Result: pending
+- Next: step 2.11
+
+### 2026-12-12 17:38 | step 2.11 | START
+- Who: Antigravity
+- Work: Implement POST /chat in backend/app/api/chat.py calling chain.answer (role='employee') and mount router in main.py.
+- Commands run: pending
+- Result: pending
+- Next: verify POST /api/chat off-topic abstention and schema validation
+
+
+### 2026-12-12 17:40 | step 2.10 | DONE
+- Who: Antigravity
+- Work: Implemented SourceItem, ChatRequest, and ChatResponse schemas in backend/app/schemas.py.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... TestClient POST /api/chat ..."`
+- Result: Schemas validated cleanly in request and response payloads.
+- Next: step 2.11
+
+### 2026-12-12 17:40 | step 2.11 | DONE
+- Who: Antigravity
+- Work: Implemented POST /chat in backend/app/api/chat.py and mounted chat_router under /api in backend/app/main.py.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... TestClient POST /api/chat ..."`
+- Result: Off-topic query returned 200 `I could not find this in the HR policy documents.` with `sources: []`; FakeLLM policy query returned 200 with metadata sources. Live Bedrock check still pending user update to backend/.env.
+- Next: phase 3 (step 3.1)

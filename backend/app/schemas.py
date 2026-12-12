@@ -1,6 +1,19 @@
-"""
-TODO (Phase 2: RAG Pipeline)
-- ChatRequest(message, thread_id)
-- ChatResponse(answer, sources, pending_action or null)
-- Phase 3: LoginRequest, TokenResponse
-"""
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class SourceItem(BaseModel):
+    source: str
+    section: str
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1)
+    thread_id: str | None = None
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[SourceItem] = Field(default_factory=list)
+    pending_action: dict[str, Any] | None = None
