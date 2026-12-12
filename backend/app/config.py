@@ -1,0 +1,34 @@
+from functools import lru_cache
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+# Load .env into os.environ before boto3/LangChain clients initialize.
+load_dotenv(ENV_FILE)
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from backend/.env."""
+
+    aws_bearer_token_bedrock: str = ""
+    aws_region: str = ""
+    bedrock_model_id: str = ""
+    jwt_secret: str = ""
+    database_url: str = "sqlite:///./hr.db"
+    chroma_dir: str = "./chroma_db"
+    frontend_origin: str = "http://localhost:5173"
+
+    model_config = SettingsConfigDict(
+        env_file=str(ENV_FILE),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached Settings instance."""
+    return Settings()

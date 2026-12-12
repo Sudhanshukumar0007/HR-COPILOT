@@ -1,0 +1,232 @@
+# Project Log (append-only)
+
+Entry format:
+
+### YYYY-MM-DD HH:MM | step X.Y | START / DONE / FAILED / BLOCKED
+- Who:
+- Work:
+- Commands run:
+- Result:
+- Next:
+
+---
+
+### 2026-12-12 | step 0 | DONE
+- Who: Claude
+- Work: Created scaffold, GUIDE.md and AGENTS.md. No application code written.
+- Commands run: scaffold generator, zip
+- Result: Files contain TODO notes only (plus config and sample data). Nothing installed or tested.
+- Next: step 1.1
+
+### 2026-12-12 16:47 | step 1.1 | START
+- Who: Antigravity
+- Work: Create Python virtual environment in backend/.venv, install packages from backend/requirements.txt, and pin installed versions.
+- Commands run: pending
+- Result: pending
+- Next: verify venv creation and pip install
+
+### 2026-12-12 | plan change | DONE
+- Who: Claude (requested by Sudhanshu)
+- Work: Solo project; LLM changed to Amazon Bedrock API key; added manager login and dashboard (Phase 4); added cut list for tight deadline.
+- Commands run: scaffold generator, zip
+- Result: Scaffold and guide updated. Nothing installed or tested.
+- Next: step 1.1
+
+### 2026-12-12 16:47 | step 1.1 | START
+- Who: Antigravity
+- Work: Create Python virtual environment in backend/.venv, install packages from backend/requirements.txt, and pin installed versions.
+- Commands run: pending
+- Result: pending
+- Next: verify venv creation and pip install
+
+
+### 2026-12-12 17:06 | step 1.1 | DONE
+- Who: Antigravity
+- Work: Created Python 3.10.0 venv at backend/.venv, installed all packages from backend/requirements.txt, verified with pip check, and pinned installed versions in backend/requirements.txt.
+- Commands run: `C:\Users\vom69\AppData\Local\Programs\Python\Python310\python.exe -m venv backend\.venv`, `backend\.venv\Scripts\pip.exe install -r backend\requirements.txt`, `backend\.venv\Scripts\pip.exe check`
+- Result: Python 3.10.0 venv ready; all 22 packages installed with no broken requirements; versions pinned in backend/requirements.txt.
+- Next: step 1.2
+
+
+### 2026-12-12 17:07 | step 1.2 | START
+- Who: Antigravity
+- Work: Copy .env.example to backend/.env and prepare environment variables.
+- Commands run: `Test-Path .env; Test-Path backend/.env`
+- Result: Neither .env nor backend/.env exists yet.
+- Next: copy .env.example to backend/.env and check required Bedrock credentials
+
+
+### 2026-12-12 17:08 | step 1.2 | BLOCKED
+- Who: Antigravity
+- Work: Created backend/.env from .env.example and populated a local random JWT_SECRET.
+- Commands run: python script copying `.env.example` to `backend/.env` with generated `JWT_SECRET`
+- Result: Blocked waiting on user to provide `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, and `BEDROCK_MODEL_ID` in `backend/.env`.
+- Next: user fills in Bedrock values in backend/.env, then verify step 1.2 and proceed to step 1.3
+
+
+### 2026-12-12 17:09 | approval | DONE
+- Who: Antigravity (approved by user)
+- Work: User initialized git repo and approved proceeding with implementation while keeping step 1.2 (Bedrock values in backend/.env) pending until Bedrock testing is needed.
+- Commands run: `git status --short --ignored`
+- Result: `backend/.env` and `backend/.venv/` are properly gitignored; proceeding to step 1.3 (step 1.2 remains unchecked until Bedrock env values are filled).
+- Next: step 1.3
+
+### 2026-12-12 17:09 | step 1.3 | START
+- Who: Antigravity
+- Work: Verify backend/app/__init__.py is an empty package marker.
+- Commands run: pending
+- Result: pending
+- Next: check backend/app/__init__.py
+
+
+### 2026-12-12 17:10 | step 1.3 | DONE
+- Who: Antigravity
+- Work: Emptied backend/app/__init__.py as package marker and verified `import app`.
+- Commands run: `backend\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'backend'); import app; print('app package ok')"`
+- Result: `app package ok` (exit code 0).
+- Next: step 1.4
+
+### 2026-12-12 17:10 | step 1.4 | START
+- Who: Antigravity
+- Work: Implement Settings class and cached get_settings() in backend/app/config.py matching .env.example.
+- Commands run: pending
+- Result: pending
+- Next: implement and verify get_settings()
+
+
+### 2026-12-12 17:11 | step 1.4 | DONE
+- Who: Antigravity
+- Work: Implemented Settings and cached get_settings() in backend/app/config.py loading backend/.env via load_dotenv().
+- Commands run: `backend\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'backend'); from app.config import get_settings; s = get_settings(); print(s.database_url, s.chroma_dir, s.frontend_origin, get_settings() is s)"`
+- Result: `sqlite:///./hr.db ./chroma_db http://localhost:5173 True` (exit code 0).
+- Next: step 1.5
+
+### 2026-12-12 17:11 | step 1.5 | START
+- Who: Antigravity
+- Work: Read TODO notes and implement FastAPI app with CORS and /api router mounting in backend/app/main.py.
+- Commands run: pending
+- Result: pending
+- Next: read backend/app/main.py and implement step 1.5
+
+
+### 2026-12-12 17:12 | step 1.6 | START
+- Who: Antigravity
+- Work: Keep backend/app/api/__init__.py empty.
+- Commands run: pending
+- Result: pending
+- Next: verify api package
+
+### 2026-12-12 17:12 | step 1.7 | START
+- Who: Antigravity
+- Work: Implement GET /health returning {"status": "ok"} in backend/app/api/health.py.
+- Commands run: pending
+- Result: pending
+- Next: verify /api/health endpoint
+
+
+### 2026-12-12 17:13 | step 1.5 | DONE
+- Who: Antigravity
+- Work: Created FastAPI app in backend/app/main.py with CORS for settings.frontend_origin and /api router prefix.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... TestClient + uvicorn /api/health probe ..."`
+- Result: TestClient returned 200 `{'status': 'ok'}` with `access-control-allow-origin: http://localhost:5173`; live uvicorn returned 200 `{'status': 'ok'}`.
+- Next: step 1.6
+
+### 2026-12-12 17:13 | step 1.6 | DONE
+- Who: Antigravity
+- Work: Verified backend/app/api/__init__.py is empty package marker.
+- Commands run: verified via app.api.health import in uvicorn and TestClient check
+- Result: Package import succeeds cleanly.
+- Next: step 1.7
+
+### 2026-12-12 17:13 | step 1.7 | DONE
+- Who: Antigravity
+- Work: Implemented GET /health returning {"status": "ok"} in backend/app/api/health.py.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... TestClient + uvicorn /api/health probe ..."`
+- Result: GET /api/health returned HTTP 200 `{"status": "ok"}`.
+- Next: step 1.8
+
+### 2026-12-12 17:13 | step 1.8 | START
+- Who: Antigravity
+- Work: Inspect frontend/package.json and install npm dependencies.
+- Commands run: pending
+- Result: pending
+- Next: read frontend/package.json and run npm install
+
+
+### 2026-12-12 17:19 | step 1.8 | DONE
+- Who: Antigravity
+- Work: Installed React and Vite npm dependencies in frontend/ and generated package-lock.json.
+- Commands run: `npm --prefix frontend install`
+- Result: Added 65 packages in 15s, 0 vulnerabilities, package-lock.json created.
+- Next: steps 1.9-1.13
+
+### 2026-12-12 17:19 | step 1.9 | START
+- Who: Antigravity
+- Work: Implement root div and module script tag in frontend/index.html.
+- Commands run: pending
+- Result: pending
+- Next: implement 1.10
+
+### 2026-12-12 17:19 | step 1.10 | START
+- Who: Antigravity
+- Work: Enable React plugin and /api proxy to http://localhost:8000 in frontend/vite.config.js.
+- Commands run: pending
+- Result: pending
+- Next: implement 1.11
+
+### 2026-12-12 17:19 | step 1.11 | START
+- Who: Antigravity
+- Work: Render <App /> into root div in frontend/src/main.jsx.
+- Commands run: pending
+- Result: pending
+- Next: implement 1.12
+
+### 2026-12-12 17:19 | step 1.12 | START
+- Who: Antigravity
+- Work: Call health() on load and display backend online/offline status in frontend/src/App.jsx.
+- Commands run: pending
+- Result: pending
+- Next: implement 1.13
+
+### 2026-12-12 17:19 | step 1.13 | START
+- Who: Antigravity
+- Work: Implement fetch wrapper with /api base path, error handling, and health() in frontend/src/api/client.js.
+- Commands run: pending
+- Result: pending
+- Next: build and verify frontend + backend /api/health integration
+
+
+### 2026-12-12 17:21 | step 1.9 | DONE
+- Who: Antigravity
+- Work: Created frontend/index.html with #root div and module script for /src/main.jsx.
+- Commands run: `npm --prefix frontend run build`, Vite + uvicorn proxy probe
+- Result: Build succeeded (`dist/index.html` + bundle in 873ms); `GET http://127.0.0.1:5173/` returned 200 containing `root`.
+- Next: step 1.10
+
+### 2026-12-12 17:21 | step 1.10 | DONE
+- Who: Antigravity
+- Work: Configured React plugin and `/api` -> `http://localhost:8000` proxy in frontend/vite.config.js.
+- Commands run: Vite + uvicorn proxy probe (`httpx.get('http://127.0.0.1:5173/api/health')`)
+- Result: `GET http://127.0.0.1:5173/api/health` returned 200 `{'status': 'ok'}`.
+- Next: step 1.11
+
+### 2026-12-12 17:21 | step 1.11 | DONE
+- Who: Antigravity
+- Work: Implemented React root rendering of <App /> in frontend/src/main.jsx.
+- Commands run: `npm --prefix frontend run build`
+- Result: Vite production build transformed 29 modules with exit code 0.
+- Next: step 1.12
+
+### 2026-12-12 17:21 | step 1.12 | DONE
+- Who: Antigravity
+- Work: Implemented health() check on mount and online/offline status display in frontend/src/App.jsx.
+- Commands run: `npm --prefix frontend run build`, Vite + uvicorn proxy probe
+- Result: Bundle builds cleanly and Vite `/api/health` returns `{'status': 'ok'}`.
+- Next: step 1.13
+
+### 2026-12-12 17:21 | step 1.13 | DONE
+- Who: Antigravity
+- Work: Implemented fetch wrapper (`request`) and `health()` in frontend/src/api/client.js.
+- Commands run: `npm --prefix frontend run build`, Vite + uvicorn proxy probe
+- Result: Verified cleanly; phase 1 checks verified (except user-deferred Bedrock values in step 1.2).
+- Next: phase 2 (step 2.1)
