@@ -1,6 +1,6 @@
 # Enterprise HR Copilot
 
-An agentic RAG assistant for HR policy Q&A and an explicitly confirmed leave request & manager approval workflow, built with React (Vite), FastAPI, LangChain, LangGraph, ChromaDB, Sentence Transformers, SQLite, and Amazon Bedrock.
+An agentic RAG assistant for HR policy Q&A and an explicitly confirmed leave request & manager approval workflow, built with React (Vite), FastAPI, LangChain, LangGraph, ChromaDB, Sentence Transformers, SQLite, and Groq.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ React (Vite) ──► FastAPI (/api) ──► LangGraph StateGraph (SQLite Che
          ▼                               ▼                               ▼
    RAG Pipeline                   Mock HR Tools                  Manager Approval API
 (Chroma + MiniLM +           (SQLite: LeaveBalance,             (RBAC 403 / Single-Tx
- Bedrock Converse)            LeaveRequest, AuditLog)            Balance Deduction)
+    Groq LLM)                 LeaveRequest, AuditLog)            Balance Deduction)
 ```
 
 Key design guarantees:
@@ -35,9 +35,8 @@ pip install -r requirements.txt
 ```
 
 Copy `.env.example` to `backend/.env` and fill in your values:
-- `AWS_BEARER_TOKEN_BEDROCK`
-- `AWS_REGION` (e.g., `us-east-1`)
-- `BEDROCK_MODEL_ID` (a Bedrock model/inference profile supporting tool use)
+- `GROQ_API_KEY`
+- `GROQ_MODEL_ID` (default: `openai/gpt-oss-120b`)
 - `JWT_SECRET` (random secret string)
 
 Index policy documents and seed the prototype users:

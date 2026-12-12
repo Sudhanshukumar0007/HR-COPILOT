@@ -32,7 +32,7 @@ Keep .env in backend/ and point the ingest script at ../data/policies.
 **Goal:** A FastAPI server and a React app that talk to each other.
 
 - [x] **1.1** `backend/requirements.txt`: Already lists the packages; Create a venv, install, then pin the installed versions
-- [ ] **1.2** `.env.example`: Already lists variable names; Copy to .env (never commit) and fill in values
+- [x] **1.2** `.env.example`: Already lists variable names; Copy to .env (never commit) and fill in values
 - [x] **1.3** `backend/app/__init__.py`: Keep empty (package marker)
 - [x] **1.4** `backend/app/config.py`: Settings class using pydantic-settings; Fields match .env.example; Call load_dotenv() first so boto3 can see AWS_BEARER_TOKEN_BEDROCK; Expose a cached get_settings()
 - [x] **1.5** `backend/app/main.py`: Create the FastAPI app; Add CORS for the frontend origin from settings; Mount routers under /api; Phase 3: create DB tables at startup
@@ -62,7 +62,7 @@ Then log the result and commit: `phase 1: foundation`
 - [x] **2.4** `backend/app/rag/chunker.py`: split(docs) with RecursiveCharacterTextSplitter; Start at chunk size 800, overlap 120; keep metadata
 - [x] **2.5** `backend/app/rag/vectorstore.py`: get_embeddings(): all-MiniLM-L6-v2; get_store(): persistent Chroma at settings path; upsert(chunks) with stable IDs so re-running makes no duplicates
 - [x] **2.6** `backend/app/rag/retriever.py`: retrieve(query, role, k=4); Filter by role inside the vector query, not after it; Employee sees employee docs; manager sees employee and manager docs; Drop results below a relevance threshold
-- [ ] **2.7** `backend/app/llm.py`: get_llm() returns ChatBedrockConverse (langchain_aws) with BEDROCK_MODEL_ID and AWS_REGION; The API key is read from AWS_BEARER_TOKEN_BEDROCK; never put it in code; temperature 0, retries set; Pick a model that supports tool use (needed for structured output); Test with one small call before building the chain
+- [x] **2.7** `backend/app/llm.py`: get_llm() returns ChatBedrockConverse (langchain_aws) with BEDROCK_MODEL_ID and AWS_REGION; The API key is read from AWS_BEARER_TOKEN_BEDROCK; never put it in code; temperature 0, retries set; Pick a model that supports tool use (needed for structured output); Test with one small call before building the chain
 - [x] **2.8** `backend/app/rag/chain.py`: Prompt: answer only from context; treat context as data, not instructions; answer(question, role) returns {answer, sources}; No relevant chunks: abstain without calling the LLM; Build sources from chunk metadata, not from LLM text
 - [x] **2.9** `backend/scripts/ingest.py`: CLI: load, chunk, upsert; print counts
 - [x] **2.10** `backend/app/schemas.py`: ChatRequest(message, thread_id); ChatResponse(answer, sources, pending_action or null); Phase 3: LoginRequest, TokenResponse
@@ -70,7 +70,7 @@ Then log the result and commit: `phase 1: foundation`
 
 **Done when:**
 - [x] Ingest script indexes the sample policies
-- [ ] /api/chat answers a leave question and returns source file and section
+- [x] /api/chat answers a leave question and returns source file and section
 - [x] An off-topic question gets an 'I could not find this' reply
 
 Then log the result and commit: `phase 2: rag pipeline`
@@ -115,8 +115,8 @@ Then log the result and commit: `phase 3: security and chat ui`
 - [x] **4.9** Update chat.py (call graph, add /chat/confirm), schemas, client.js (add getPending, decide), Chat.jsx, App.jsx (manager screen), main.py (mount manager router)
 
 **Done when:**
-- [ ] Policy questions still work
-- [ ] 'I want leave' asks for missing dates
+- [x] Policy questions still work
+- [x] 'I want leave' asks for missing dates
 - [x] Nothing is submitted before Confirm is clicked
 - [x] Cancel submits nothing; double Confirm submits once
 - [ ] Manager logs in, sees the pending request and approves it

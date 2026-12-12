@@ -21,7 +21,7 @@ Enterprise HR Copilot: agentic RAG assistant for HR policy questions and a confi
 5. Never claim something works without running it.
 6. The log is append-only. Never edit or delete old entries.
 7. Never commit or log secrets, tokens, passwords or .env contents.
-8. Use only made-up HR data. The HR system is a mock API. The LLM is Amazon Bedrock only.
+8. Use only made-up HR data. The HR system is a mock API. The LLM uses Groq (switched from Amazon Bedrock per user approval).
 9. No HR write action without explicit user confirmation. Identity and role come from the login token, never from the LLM or request body.
 10. Never delete or weaken a test to make it pass.
 11. One agent works on one step at a time.

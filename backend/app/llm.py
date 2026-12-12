@@ -1,28 +1,22 @@
 from functools import lru_cache
 
-from botocore.config import Config
-from langchain_aws import ChatBedrockConverse
+from langchain_groq import ChatGroq
 
 from app.config import get_settings
 
 
 @lru_cache
-def get_llm() -> ChatBedrockConverse:
-    """Return a configured ChatBedrockConverse client using settings/env credentials."""
+def get_llm() -> ChatGroq:
+    """Return a configured ChatGroq client using GROQ_API_KEY from backend/.env."""
     settings = get_settings()
-    if not settings.bedrock_model_id or not settings.aws_region:
-        raise ValueError(
-            "BEDROCK_MODEL_ID and AWS_REGION must be configured in backend/.env"
-        )
-    if not settings.aws_bearer_token_bedrock:
-        raise ValueError(
-            "AWS_BEARER_TOKEN_BEDROCK must be configured in backend/.env"
-        )
+    if not settings.groq_api_key:
+        raise ValueError("GROQ_API_KEY must be configured in backend/.env")
+    if not settings.groq_model_id:
+        raise ValueError("GROQ_MODEL_ID must be configured in backend/.env")
 
-    return ChatBedrockConverse(
-        model_id=settings.bedrock_model_id,
-        region_name=settings.aws_region,
+    return ChatGroq(
+        model_name=settings.groq_model_id,
+        groq_api_key=settings.groq_api_key,
         temperature=0,
         max_retries=3,
-        config=Config(retries={"max_attempts": 3, "mode": "standard"}),
     )

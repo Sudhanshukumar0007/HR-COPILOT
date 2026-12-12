@@ -820,3 +820,27 @@ Entry format:
 - Commands run: `backend\.venv\Scripts\python.exe .../scratch/check_bedrock.py`
 - Result: `Has bearer token: False`, `AWS_REGION: ''`, `BEDROCK_MODEL_ID: ''` (file likely unsaved in editor or token not yet set on `AWS_BEARER_TOKEN_BEDROCK=`).
 - Next: ask user to save `backend/.env` with `AWS_BEARER_TOKEN_BEDROCK` set, then verify `us-east-1` model and run live Bedrock + E2E UI check.
+
+
+### 2026-12-12 18:55 | step 1.2 & 2.7 | BLOCKED
+- Who: Antigravity
+- Work: Normalized `AWS_BEARER_TOKEN_BEDROCK` key name in backend/.env, set `BEDROCK_MODEL_ID=us.anthropic.claude-haiku-5-5`, and probed Bedrock Runtime (`Converse` & `InvokeModel`) across `us.anthropic.claude-haiku-5-5`, `us.moonshotai.kimi-k3.1`, `us.amazon.nova-2-lite-v1:0`, `amazon.nova-micro-v1:0`, `amazon.nova-lite-v1:0`, `amazon.nova-pro-v1:0`, and `us.openai.gpt-5.4` in `us-east-1`.
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/check_bedrock.py`, `.../probe_models.py`, `.../probe_ondemand.py`, `.../test_live_bedrock.py`
+- Result: `bedrock:ListInferenceProfiles` succeeded (100 active profiles in `us-east-1`), confirming the bearer key authenticates, but ALL `bedrock-runtime` `Converse` and `InvokeModel` calls failed with `ValidationException: Operation not allowed`.
+- Next: user checks AWS account Bedrock invocation access / API key IAM permissions or Playground in us-east-1, then re-run live Bedrock verification.
+
+
+### 2026-12-12 19:02 | plan change | START
+- Who: Antigravity (requested & approved by user)
+- Work: User requested switching LLM from Amazon Bedrock (blocked by AWS ValidationException: Operation not allowed) to Groq API key. Adding `langchain-groq`, updating `.env.example`, `backend/.env` (adding `GROQ_API_KEY` and `GROQ_MODEL_ID`), `config.py`, `llm.py`, `AGENTS.md`, `GUIDE.md`, and `README.md`.
+- Commands run: pending
+- Result: pending
+- Next: install `langchain-groq` into `backend/.venv`
+
+
+### 2026-12-12 19:08 | plan change | DONE
+- Who: Antigravity (approved by user)
+- Work: Switched LLM provider to Groq (`langchain-groq==1.1.3`, `GROQ_MODEL_ID=openai/gpt-oss-120b`) in `requirements.txt`, `.env.example`, `backend/.env`, `config.py`, `llm.py`, `AGENTS.md`, and `README.md`.
+- Commands run: `backend\.venv\Scripts\pip.exe install langchain-groq`, `backend\.venv\Scripts\python.exe .../scratch/test_live_bedrock.py`, `backend\.venv\Scripts\python.exe -c "... build_graph() policy intent check ..."`
+- Result: Live Groq `openai/gpt-oss-120b` passed direct invoke (`OK`), `with_structured_output`, RAG policy Q&A with citations, off-topic handling, multi-turn `"I want leave"` -> missing fields -> ConfirmCard -> submit -> manager list & approval.
+- Next: final pytest run and commit

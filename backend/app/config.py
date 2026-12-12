@@ -6,13 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
-# Load .env into os.environ before boto3/LangChain clients initialize.
+# Load .env into os.environ before SDK clients initialize.
 load_dotenv(ENV_FILE)
 
 
 class Settings(BaseSettings):
     """Application settings loaded from backend/.env."""
 
+    groq_api_key: str = ""
+    groq_model_id: str = "openai/gpt-oss-120b"
     aws_bearer_token_bedrock: str = ""
     aws_region: str = ""
     bedrock_model_id: str = ""
