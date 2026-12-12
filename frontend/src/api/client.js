@@ -1,4 +1,5 @@
-const API_BASE = "/api";
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/$/, "");
+const API_BASE = configuredApiUrl || "/api";
 const AUTH_STORAGE_KEY = "hr_copilot_auth";
 
 export function getStoredAuth() {

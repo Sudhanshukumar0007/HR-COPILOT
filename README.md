@@ -72,6 +72,25 @@ npm run dev
 
 Open `http://localhost:5173`.
 
+## Deployment
+
+The backend is configured for Render and the frontend for Vercel.
+
+### Render backend
+
+1. Create the web service from `render.yaml` or connect the repository and set the root directory to `backend`.
+2. Set `GROQ_API_KEY` and `FRONTEND_ORIGIN` in Render environment variables. Render generates `JWT_SECRET`; do not commit secrets.
+3. Keep the persistent disk enabled. SQLite and Chroma data are stored under `backend/data` on that disk.
+4. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
+
+### Vercel frontend
+
+1. Import the repository into Vercel and set the project root directory to `frontend`.
+2. Set `VITE_API_URL` to the Render API origin, for example `https://hr-copilot-api.onrender.com/api`.
+3. Set the Render `FRONTEND_ORIGIN` to the deployed Vercel origin, then redeploy the backend if needed.
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs backend tests and the frontend production build on pushes and pull requests targeting `main`.
+
 ## Testing & Evaluation
 
 Run the automated test suite (uses an isolated in-memory DB and `FakeLLM` for agent tests):

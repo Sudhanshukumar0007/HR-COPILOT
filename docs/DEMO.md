@@ -18,6 +18,8 @@ Demo accounts (made-up prototype data from `backend/scripts/seed.py`):
 - Employee: `alice` / `alice-demo-password`
 - Manager: `bob` / `bob-demo-password`
 
+For deployed environments, use the Render backend URL and Vercel frontend URL instead of localhost. Never use the demo credentials outside the local mock environment.
+
 ---
 
 ## Demo Flow
