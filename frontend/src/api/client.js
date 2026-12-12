@@ -1,11 +1,35 @@
 const API_BASE = "/api";
+const AUTH_STORAGE_KEY = "hr_copilot_auth";
+
+export function getStoredAuth() {
+  try {
+    const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredAuth(auth) {
+  if (!auth) {
+    sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    return;
+  }
+  sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+}
 
 export async function request(path, options = {}) {
-  const { headers = {}, ...rest } = options;
+  const { headers = {}, auth = true, ...rest } = options;
+  const stored = auth ? getStoredAuth() : null;
+  const authHeader = stored?.access_token
+    ? { Authorization: `Bearer ${stored.access_token}` }
+    : {};
+
   const response = await fetch(`${API_BASE}${path}`, {
     ...rest,
     headers: {
       "Content-Type": "application/json",
+      ...authHeader,
       ...headers,
     },
   });
@@ -16,6 +40,9 @@ export async function request(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401 && auth) {
+      saveStoredAuth(null);
+    }
     const detail =
       typeof data === "object" && data !== null && "detail" in data
         ? data.detail
@@ -27,5 +54,20 @@ export async function request(path, options = {}) {
 }
 
 export function health() {
-  return request("/health");
+  return request("/health", { auth: false });
+}
+
+export function login(username, password) {
+  return request("/auth/login", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function sendMessage(message, threadId) {
+  return request("/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, thread_id: threadId }),
+  });
 }

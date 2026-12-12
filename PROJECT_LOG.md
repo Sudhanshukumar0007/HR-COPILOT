@@ -395,3 +395,178 @@ Entry format:
 - Commands run: `backend\.venv\Scripts\python.exe -c "... TestClient POST /api/chat ..."`
 - Result: Off-topic query returned 200 `I could not find this in the HR policy documents.` with `sources: []`; FakeLLM policy query returned 200 with metadata sources. Live Bedrock check still pending user update to backend/.env.
 - Next: phase 3 (step 3.1)
+
+
+### 2026-12-12 17:41 | step 3.1 | START
+- Who: Antigravity
+- Work: Inspect data/policies/manager_guidelines.md and verify loader tags it allowed_roles=manager.
+- Commands run: pending
+- Result: pending
+- Next: verify manager_guidelines.md content and loader metadata
+
+
+### 2026-12-12 17:43 | step 3.1 | DONE
+- Who: Antigravity
+- Work: Expanded data/policies/manager_guidelines.md with made-up manager-only rules and verified loader tags all 3 sections with `allowed_roles: 'manager'`.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... load_documents('data/policies') ..."`
+- Result: 3 sections (`Leave Approval`, `Sick Leave Verification`, `Escalation Handling`) all tagged `allowed_roles='manager'`.
+- Next: step 3.2
+
+### 2026-12-12 17:43 | step 3.2 | START
+- Who: Antigravity
+- Work: Implement SQLAlchemy SQLite engine, session, and models (User, LeaveBalance, LeaveRequest, AuditLog) in backend/app/db.py.
+- Commands run: pending
+- Result: pending
+- Next: verify SQLAlchemy table creation
+
+
+### 2026-12-12 17:44 | step 3.2 | DONE
+- Who: Antigravity
+- Work: Implemented User, LeaveBalance, LeaveRequest, and AuditLog models and SQLite session setup in backend/app/db.py.
+- Commands run: `backend\.venv\Scripts\python.exe -c "... Base.metadata.create_all(eng) ..."`
+- Result: Created tables `['audit_logs', 'leave_balances', 'leave_requests', 'users']`.
+- Next: steps 3.3 and 3.4
+
+### 2026-12-12 17:44 | step 3.4 | START
+- Who: Antigravity
+- Work: Implement bcrypt password hashing, JWT creation/decoding with expiry, and get_current_user in backend/app/security.py.
+- Commands run: pending
+- Result: pending
+- Next: implement 3.3 seed script and verify
+
+### 2026-12-12 17:44 | step 3.3 | START
+- Who: Antigravity
+- Work: Implement backend/scripts/seed.py creating one employee and one manager login with hashed passwords and leave balances.
+- Commands run: pending
+- Result: pending
+- Next: run `python -m scripts.seed` from backend/
+
+
+### 2026-12-12 17:46 | step 3.3 | DONE
+- Who: Antigravity
+- Work: Implemented idempotent seed script in backend/scripts/seed.py creating 1 employee (alice) and 1 manager (bob) with hashed passwords and leave balances.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.seed` (twice)
+- Result: Seeded users `[('alice', 'employee'), ('bob', 'manager')]` cleanly without duplicates.
+- Next: step 3.5
+
+### 2026-12-12 17:46 | step 3.4 | DONE
+- Who: Antigravity
+- Work: Implemented bcrypt hashing/verification, HS256 JWT creation/decoding with expiry, and get_current_user dependency in backend/app/security.py.
+- Commands run: `.\.venv\Scripts\python.exe -c "... hash_password, verify_password, create_access_token, decode_access_token ..."`
+- Result: `Security checks passed` (validates password, decodes role, rejects expired JWT).
+- Next: step 3.5
+
+### 2026-12-12 17:46 | step 3.5 | START
+- Who: Antigravity
+- Work: Implement POST /auth/login in backend/app/api/auth.py and LoginRequest/TokenResponse in schemas.py.
+- Commands run: pending
+- Result: pending
+- Next: step 3.6
+
+### 2026-12-12 17:46 | step 3.6 | START
+- Who: Antigravity
+- Work: Implement log_event(user_id, action, detail) in backend/app/audit.py without storing secrets or full sensitive text.
+- Commands run: pending
+- Result: pending
+- Next: verify audit logging and /api/auth/login endpoint
+
+
+### 2026-12-12 17:48 | step 3.5 | DONE
+- Who: Antigravity
+- Work: Implemented POST /auth/login in backend/app/api/auth.py and LoginRequest/TokenResponse in backend/app/schemas.py.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -c "... TestClient /api/auth/login ..."; Pop-Location`
+- Result: Invalid password returned 401; valid credentials returned 200 with role='employee' and JWT access_token.
+- Next: step 3.6
+
+### 2026-12-12 17:48 | step 3.6 | DONE
+- Who: Antigravity
+- Work: Implemented log_event(user_id, action, detail) in backend/app/audit.py with redaction and 240-char truncation.
+- Commands run: verified alongside /api/auth/login check
+- Result: Audit rows persisted with `password=[REDACTED]` and login_success/login_failed events recorded.
+- Next: steps 3.7-3.11 (Phase 3 UI)
+
+
+### 2026-12-12 17:50 | step 3.7 | START
+- Who: Antigravity
+- Work: Implement Login form in frontend/src/pages/Login.jsx.
+- Commands run: pending
+- Result: pending
+- Next: steps 3.8-3.12
+
+### 2026-12-12 17:50 | step 3.8 | START
+- Who: Antigravity
+- Work: Implement Chat page with message list, stable thread_id, loading and error states in frontend/src/pages/Chat.jsx.
+- Commands run: pending
+- Result: pending
+- Next: step 3.9
+
+### 2026-12-12 17:50 | step 3.9 | START
+- Who: Antigravity
+- Work: Implement safe-text MessageBubble component in frontend/src/components/MessageBubble.jsx.
+- Commands run: pending
+- Result: pending
+- Next: step 3.10
+
+### 2026-12-12 17:50 | step 3.10 | START
+- Who: Antigravity
+- Work: Implement SourceList component displaying source file and section in frontend/src/components/SourceList.jsx.
+- Commands run: pending
+- Result: pending
+- Next: step 3.11
+
+### 2026-12-12 17:50 | step 3.11 | START
+- Who: Antigravity
+- Work: Implement responsive chat and app layout in frontend/src/styles.css.
+- Commands run: pending
+- Result: pending
+- Next: step 3.12
+
+### 2026-12-12 17:50 | step 3.12 | START
+- Who: Antigravity
+- Work: Wire auth_router, init_db() startup, JWT-protected /api/chat with audit logging, frontend client/App auth flow, and re-run ingest.
+- Commands run: pending
+- Result: pending
+- Next: verify frontend build, backend 401/role/audit checks, and re-ingest
+
+
+### 2026-12-12 18:02 | step 3.7 | DONE
+- Who: Antigravity
+- Work: Implemented Login page in frontend/src/pages/Login.jsx.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle (34 modules).
+- Next: step 3.8
+
+### 2026-12-12 18:02 | step 3.8 | DONE
+- Who: Antigravity
+- Work: Implemented Chat page in frontend/src/pages/Chat.jsx with message list, stable thread_id, loading and error states.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle.
+- Next: step 3.9
+
+### 2026-12-12 18:02 | step 3.9 | DONE
+- Who: Antigravity
+- Work: Implemented safe-text MessageBubble in frontend/src/components/MessageBubble.jsx (React text rendering, no raw HTML).
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle.
+- Next: step 3.10
+
+### 2026-12-12 18:02 | step 3.10 | DONE
+- Who: Antigravity
+- Work: Implemented SourceList in frontend/src/components/SourceList.jsx displaying source file and section.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle.
+- Next: step 3.11
+
+### 2026-12-12 18:02 | step 3.11 | DONE
+- Who: Antigravity
+- Work: Implemented responsive chat/app styling in frontend/src/styles.css and imported it in main.jsx.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built `dist/assets/index-*.css` cleanly.
+- Next: step 3.12
+
+### 2026-12-12 18:02 | step 3.12 | DONE
+- Who: Antigravity
+- Work: Wired DB startup in main.py, auth_router, JWT-protected /api/chat using current_user.role + audit logging, frontend client/App auth flow, stale-vector pruning in ingest.py, and re-ingested policies.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.ingest; .\.venv\Scripts\python.exe -c "... TestClient 401, role filter, audit checks ..."; Pop-Location`, `npm --prefix frontend run build`
+- Result: Total vectors 11; unauthenticated /api/chat returned 401; employee excluded from manager_guidelines.md while manager retrieved it; audit rows recorded. Live Chat UI + Bedrock verification pending backend/.env update.
+- Next: phase 4 (step 4.1)

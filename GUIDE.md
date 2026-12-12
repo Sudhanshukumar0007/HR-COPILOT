@@ -79,23 +79,23 @@ Then log the result and commit: `phase 2: rag pipeline`
 
 **Goal:** Login, role-based access, audit logs and a usable chat screen.
 
-- [ ] **3.1** `data/policies/manager_guidelines.md`: Sample manager-only document; loader must tag it allowed_roles=manager
-- [ ] **3.2** `backend/app/db.py`: SQLAlchemy engine and session on SQLite; Models: User, LeaveBalance, LeaveRequest, AuditLog
-- [ ] **3.3** `backend/scripts/seed.py`: Create one employee and exactly one manager login with hashed passwords and leave balances
-- [ ] **3.4** `backend/app/security.py`: Hash and verify passwords (bcrypt); Create and decode JWT with expiry; get_current_user dependency
-- [ ] **3.5** `backend/app/api/auth.py`: POST /auth/login returns a token and the role
-- [ ] **3.6** `backend/app/audit.py`: log_event(user_id, action, detail); Never store passwords, tokens or full sensitive text
-- [ ] **3.7** `frontend/src/pages/Login.jsx`: Username and password form; keep token in memory or sessionStorage; show errors
-- [ ] **3.8** `frontend/src/pages/Chat.jsx`: Message list, input box, loading and error states; Keep one thread_id per conversation; Phase 4: show ConfirmCard when pending_action exists
-- [ ] **3.9** `frontend/src/components/MessageBubble.jsx`: User and assistant styles; render text safely (no raw HTML)
-- [ ] **3.10** `frontend/src/components/SourceList.jsx`: Show file name and section for each source
-- [ ] **3.11** `frontend/src/styles.css`: Simple responsive chat layout
-- [ ] **3.12** Update config, main (DB startup), schemas, chat.py (real user role), App.jsx, client.js, then re-run ingest
+- [x] **3.1** `data/policies/manager_guidelines.md`: Sample manager-only document; loader must tag it allowed_roles=manager
+- [x] **3.2** `backend/app/db.py`: SQLAlchemy engine and session on SQLite; Models: User, LeaveBalance, LeaveRequest, AuditLog
+- [x] **3.3** `backend/scripts/seed.py`: Create one employee and exactly one manager login with hashed passwords and leave balances
+- [x] **3.4** `backend/app/security.py`: Hash and verify passwords (bcrypt); Create and decode JWT with expiry; get_current_user dependency
+- [x] **3.5** `backend/app/api/auth.py`: POST /auth/login returns a token and the role
+- [x] **3.6** `backend/app/audit.py`: log_event(user_id, action, detail); Never store passwords, tokens or full sensitive text
+- [x] **3.7** `frontend/src/pages/Login.jsx`: Username and password form; keep token in memory or sessionStorage; show errors
+- [x] **3.8** `frontend/src/pages/Chat.jsx`: Message list, input box, loading and error states; Keep one thread_id per conversation; Phase 4: show ConfirmCard when pending_action exists
+- [x] **3.9** `frontend/src/components/MessageBubble.jsx`: User and assistant styles; render text safely (no raw HTML)
+- [x] **3.10** `frontend/src/components/SourceList.jsx`: Show file name and section for each source
+- [x] **3.11** `frontend/src/styles.css`: Simple responsive chat layout
+- [x] **3.12** Update config, main (DB startup), schemas, chat.py (real user role), App.jsx, client.js, then re-run ingest
 
 **Done when:**
-- [ ] /api/chat without a token returns 401
-- [ ] An employee cannot retrieve a manager-only document
-- [ ] Each request creates an audit row
+- [x] /api/chat without a token returns 401
+- [x] An employee cannot retrieve a manager-only document
+- [x] Each request creates an audit row
 - [ ] Chat UI shows answers with sources
 
 Then log the result and commit: `phase 3: security and chat ui`

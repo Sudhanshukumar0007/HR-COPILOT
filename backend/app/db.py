@@ -1,5 +1,116 @@
-"""
-TODO (Phase 3: Security and Chat UI)
-- SQLAlchemy engine and session on SQLite
-- Models: User, LeaveBalance, LeaveRequest, AuditLog
-"""
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
+
+from app.config import get_settings
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def _resolve_database_url(url: str) -> str:
+    prefix = "sqlite:///./"
+    if url.startswith(prefix):
+        rel = url[len(prefix) :]
+        abs_path = (BACKEND_DIR / rel).resolve()
+        return f"sqlite:///{abs_path.as_posix()}"
+    return url
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default="employee")
+    full_name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+
+    balances: Mapped[list["LeaveBalance"]] = relationship(back_populates="user")
+    requests: Mapped[list["LeaveRequest"]] = relationship(
+        back_populates="user",
+        foreign_keys="LeaveRequest.user_id",
+    )
+
+
+class LeaveBalance(Base):
+    __tablename__ = "leave_balances"
+    __table_args__ = (UniqueConstraint("user_id", "leave_type", name="uq_user_leave_type"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    leave_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    balance_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    user: Mapped["User"] = relationship(back_populates="balances")
+
+
+class LeaveRequest(Base):
+    __tablename__ = "leave_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    leave_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    start_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    end_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    days: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
+
+    user: Mapped["User"] = relationship(
+        back_populates="requests",
+        foreign_keys=[user_id],
+    )
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
+
+
+settings = get_settings()
+database_url = _resolve_database_url(settings.database_url)
+connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+
+engine = create_engine(database_url, connect_args=connect_args)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+
+def init_db() -> None:
+    """Create all SQLite tables if they do not exist."""
+    Base.metadata.create_all(bind=engine)
+
+
+def get_db():
+    """FastAPI dependency yielding a SQLAlchemy session."""
+    db: Session = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
