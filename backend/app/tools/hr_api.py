@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 import uuid
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.audit import log_event
@@ -271,7 +272,7 @@ def submit_leave(
         )
         session.add(req)
         try:
-            session.commit()
+            session.flush()
         except IntegrityError:
             session.rollback()
             existing = (
@@ -290,6 +291,7 @@ def submit_leave(
             detail=f"request_id={req.id} type={normalized_type} days={days} reason_len={len(cleaned_reason)}",
             db=session,
         )
+        session.commit()
         return {**_serialize_request(req), "duplicate": False}
 
 
@@ -334,7 +336,7 @@ def create_escalation(
             idempotency_key=idem_key,
         )
         session.add(req)
-        session.commit()
+        session.flush()
         session.refresh(req)
         log_event(
             user_id=user_id,
@@ -342,6 +344,7 @@ def create_escalation(
             detail=f"request_id={req.id} type={req.leave_type}",
             db=session,
         )
+        session.commit()
         return {**_serialize_request(req), "duplicate": False}
 
 
@@ -365,14 +368,14 @@ def cancel_leave(
                 f"Only pending leave requests can be cancelled (request #{request_id} is {req.status})."
             )
         req.status = "cancelled"
-        session.commit()
-        session.refresh(req)
         log_event(
             user_id=user_id,
             action="leave_cancelled",
             detail=f"request_id={req.id} type={req.leave_type}",
             db=session,
         )
+        session.commit()
+        session.refresh(req)
         return _serialize_request(req)
 
 
@@ -504,25 +507,35 @@ def decide_leave_request(
             raise RuntimeError(f"Leave request is already {req.status}")
 
         employee = session.get(User, req.user_id)
+        next_status = "approved" if norm_decision == "approve" else "rejected"
+        claimed = session.execute(
+            update(LeaveRequest)
+            .where(LeaveRequest.id == request_id, LeaveRequest.status == "pending")
+            .values(
+                status=next_status,
+                manager_remark=clean_remark,
+                decided_by=actor_id,
+                decided_at=datetime.now(timezone.utc),
+            )
+        )
+        if claimed.rowcount != 1:
+            raise RuntimeError("Leave request was already decided")
+
         if norm_decision == "approve":
-            bal = (
-                session.query(LeaveBalance)
-                .filter(
+            deducted = session.execute(
+                update(LeaveBalance)
+                .where(
                     LeaveBalance.user_id == req.user_id,
                     LeaveBalance.leave_type == req.leave_type,
+                    LeaveBalance.balance_days >= req.days,
                 )
-                .first()
+                .values(balance_days=LeaveBalance.balance_days - req.days)
             )
-            if bal is None or bal.balance_days < req.days:
+            if deducted.rowcount != 1:
+                session.rollback()
                 raise RuntimeError("Insufficient leave balance to approve request")
-            bal.balance_days -= req.days
-            req.status = "approved"
-        else:
-            req.status = "rejected"
 
-        req.manager_remark = clean_remark
-        req.decided_by = actor_id
-        req.decided_at = datetime.now(timezone.utc)
+        session.refresh(req)
         log_event(
             user_id=actor_id,
             action=f"manager_{norm_decision}_leave",
@@ -532,7 +545,7 @@ def decide_leave_request(
             ),
             db=session,
         )
-        session.refresh(req)
+        session.commit()
         return {
             "id": req.id,
             "employee_username": employee.username if employee else "unknown",
@@ -625,6 +638,7 @@ def add_employee(
             detail=f"target_id={user.id} username={clean_username} role={clean_role}",
             db=session,
         )
+        session.commit()
         session.refresh(user)
         return _serialize_employee(user, session)
 
@@ -664,6 +678,7 @@ def deactivate_employee(
             detail=f"target_id={user.id} cancelled_pending={len(pending_reqs)}",
             db=session,
         )
+        session.commit()
         session.refresh(user)
         return _serialize_employee(user, session)
 
@@ -691,6 +706,7 @@ def reset_employee_password(
             detail=f"target_id={user.id}",
             db=session,
         )
+        session.commit()
         session.refresh(user)
         return _serialize_employee(user, session)
 
@@ -733,5 +749,6 @@ def set_employee_balances(
             detail=f"target_id={user.id}",
             db=session,
         )
+        session.commit()
         session.refresh(user)
         return _serialize_employee(user, session)

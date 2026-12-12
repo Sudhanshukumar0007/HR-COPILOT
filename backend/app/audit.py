@@ -26,7 +26,6 @@ def log_event(
     safe_detail = _sanitize_detail(detail)
     if db is not None:
         db.add(AuditLog(user_id=user_id, action=action, detail=safe_detail))
-        db.commit()
         return
 
     with SessionLocal() as session:

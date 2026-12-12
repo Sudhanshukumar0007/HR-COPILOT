@@ -48,6 +48,7 @@ def chat(
         ),
         db=db,
     )
+    db.commit()
     return ChatResponse(
         answer=result["answer"],
         sources=result["sources"],
@@ -84,6 +85,7 @@ def chat_form(
         detail=f"thread_id={payload.thread_id} action={payload.action} cancelled={payload.cancelled}",
         db=db,
     )
+    db.commit()
     return ChatResponse(
         answer=result["answer"],
         sources=result["sources"],
@@ -119,6 +121,7 @@ def chat_confirm(
         detail=f"thread_id={payload.thread_id} approved={payload.approved}",
         db=db,
     )
+    db.commit()
     return ChatResponse(
         answer=result["answer"],
         sources=result["sources"],

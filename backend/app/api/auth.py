@@ -20,6 +20,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
             detail=f"username={payload.username} active={user.is_active if user else False}",
             db=db,
         )
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username, password, or deactivated account",
@@ -57,6 +58,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         detail=f"role={user.role} notifications={len(notifications)}",
         db=db,
     )
+    db.commit()
     return TokenResponse(
         access_token=token,
         role=user.role,

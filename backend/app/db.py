@@ -10,6 +10,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -114,9 +116,38 @@ engine = create_engine(database_url, connect_args=connect_args)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def _migrate_sqlite_columns() -> None:
+    """Add columns introduced after the initial demo schema without deleting data."""
+    if engine.dialect.name != "sqlite":
+        return
+
+    migrations = {
+        "users": {
+            "is_active": "BOOLEAN NOT NULL DEFAULT 1",
+        },
+        "leave_requests": {
+            "manager_remark": "TEXT NOT NULL DEFAULT ''",
+            "notified": "BOOLEAN NOT NULL DEFAULT 0",
+        },
+    }
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        for table_name, columns in migrations.items():
+            existing = {column["name"] for column in inspector.get_columns(table_name)}
+            for column_name, definition in columns.items():
+                if column_name not in existing:
+                    connection.execute(
+                        text(
+                            f'ALTER TABLE "{table_name}" '
+                            f'ADD COLUMN "{column_name}" {definition}'
+                        )
+                    )
+
+
 def init_db() -> None:
-    """Create all SQLite tables if they do not exist."""
+    """Create tables and apply additive SQLite schema migrations."""
     Base.metadata.create_all(bind=engine)
+    _migrate_sqlite_columns()
 
 
 def get_db():
