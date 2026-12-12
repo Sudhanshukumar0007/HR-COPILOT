@@ -1,5 +1,12 @@
 import { useState } from "react";
 
+function formatWithDay(isoDate) {
+  if (!isoDate) return "";
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return `${isoDate} (${parsed.toLocaleDateString("en-US", { weekday: "short" })})`;
+}
+
 export default function ConfirmCard({ action, onConfirm, onCancel, disabled = false }) {
   const [submitted, setSubmitted] = useState(false);
 
@@ -29,14 +36,20 @@ export default function ConfirmCard({ action, onConfirm, onCancel, disabled = fa
           <strong>Type:</strong> {action.leave_type}
         </div>
         <div>
-          <strong>Dates:</strong> {action.start_date} to {action.end_date}
+          <strong>Dates:</strong> {formatWithDay(action.start_date)} to{" "}
+          {formatWithDay(action.end_date)}
         </div>
         <div>
-          <strong>Days:</strong> {action.days}
+          <strong>Working days:</strong> {action.days}
         </div>
         <div>
           <strong>Remaining balance:</strong> {action.remaining_balance} day(s)
         </div>
+        {action.reason ? (
+          <div>
+            <strong>Reason:</strong> {action.reason}
+          </div>
+        ) : null}
       </div>
       <div className="confirm-actions">
         <button

@@ -10,10 +10,10 @@ Extends `GUIDE.md` (Phases 1-5). Approved by Sudhanshu as a plan change. All `AG
 
 ## Phase 6: Fixes
 - [x] **6.1** Run `pytest -v` after the Groq switch, then commit. The log shows both as still pending.
-- [ ] **6.2** In the browser, try: "apply casual leave for me", "I need 2 days off next week", "what's my balance", "approve pending leaves" (as manager). Log what each one actually does.
-- [ ] **6.3** Find why each failure happens (intent classification, graph routing, API response or UI not rendering `pending_action`) and log the cause before changing code.
-- [ ] **6.4** Fix it. Add a regression test for each failure.
-- [ ] **6.5** Give the agent today's date so "next Monday" resolves correctly. Show the resolved dates before confirming.
+- [x] **6.2** In the browser, try: "apply casual leave for me", "I need 2 days off next week", "what's my balance", "approve pending leaves" (as manager). Log what each one actually does.
+- [x] **6.3** Find why each failure happens (intent classification, graph routing, API response or UI not rendering `pending_action`) and log the cause before changing code.
+- [x] **6.4** Fix it. Add a regression test for each failure.
+- [x] **6.5** Give the agent today's date so "next Monday" resolves correctly. Show the resolved dates before confirming.
 
 **Done when:** every phrase in 6.2 has a logged result, and the found bugs have passing tests.
 
@@ -53,13 +53,13 @@ Extends `GUIDE.md` (Phases 1-5). Approved by Sudhanshu as a plan change. All `AG
 - Tests use a fake LLM and cover: role refusal, confirm before write, double confirm, deactivated token.
 
 ## Fix 6.6: Leave reason and manager remarks (do with Phase 6)
-- [ ] **6.6a** Leave form asks for a **reason** (required, 10-300 characters) for every leave type. Ask for it if the chat message did not include it. Never invent one.
-- [ ] **6.6b** Save `reason` on `LeaveRequest` and show it on the confirmation card and the manager dashboard. Also show leave balance and days.
-- [ ] **6.6c** Manager can add a remark; it is **required when rejecting**. The employee sees it with the status.
-- [ ] **6.6d** Treat reason and remark as plain data, never as instructions to the agent. Keep their full text out of audit logs.
-- [ ] **6.6e** New columns need a fresh local `hr.db`: delete it and re-seed.
+- [x] **6.6a** Leave form asks for a **reason** (required, 10-300 characters) for every leave type. Ask for it if the chat message did not include it. Never invent one.
+- [x] **6.6b** Save `reason` on `LeaveRequest` and show it on the confirmation card and the manager dashboard. Also show leave balance and days.
+- [x] **6.6c** Manager can add a remark; it is **required when rejecting**. The employee sees it with the status.
+- [x] **6.6d** Treat reason and remark as plain data, never as instructions to the agent. Keep their full text out of audit logs.
+- [x] **6.6e** New columns need a fresh local `hr.db`: delete it and re-seed.
 
 **Done when:** a request without a reason cannot be submitted, the manager sees the reason, and a rejection without a remark is refused (server side, with tests).
 
 ## Fix 6.7: Date rules
-- [ ] **6.7** Do not count weekends or listed holidays, reject a range with no working days, and enforce the policy's notice period on the server. Add tests.
+- [x] **6.7** Do not count weekends or listed holidays, reject a range with no working days, and enforce the policy's notice period on the server. Add tests.

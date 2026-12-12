@@ -73,6 +73,7 @@ class LeaveRequest(Base):
     days: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    manager_remark: Mapped[str] = mapped_column(Text, nullable=False, default="")
     idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

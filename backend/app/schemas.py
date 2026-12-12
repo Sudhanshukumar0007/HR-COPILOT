@@ -40,6 +40,7 @@ class TokenResponse(BaseModel):
 
 class DecisionRequest(BaseModel):
     decision: Literal["approve", "reject"]
+    remark: str = ""
 
 
 class ManagerLeaveRequestItem(BaseModel):
@@ -52,4 +53,5 @@ class ManagerLeaveRequestItem(BaseModel):
     days: int
     status: str
     reason: str = ""
+    manager_remark: str = ""
     created_at: datetime | None = None

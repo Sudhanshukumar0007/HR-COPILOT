@@ -45,6 +45,7 @@ def list_pending_requests(
             days=req.days,
             status=req.status,
             reason=req.reason,
+            manager_remark=req.manager_remark,
             created_at=req.created_at,
         )
         for req, user in rows
@@ -73,6 +74,13 @@ def decide_request(
 
     employee = db.get(User, req.user_id)
     now = datetime.now(timezone.utc)
+    remark = " ".join((payload.remark or "").split())[:300]
+
+    if payload.decision == "reject" and not remark:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A manager remark is required when rejecting a leave request",
+        )
 
     if payload.decision == "approve":
         bal = (
@@ -93,12 +101,16 @@ def decide_request(
     else:
         req.status = "rejected"
 
+    req.manager_remark = remark
     req.decided_by = manager.id
     req.decided_at = now
     log_event(
         user_id=manager.id,
         action=f"manager_{payload.decision}_leave",
-        detail=f"request_id={req.id} employee_id={req.user_id} days={req.days} status={req.status}",
+        detail=(
+            f"request_id={req.id} employee_id={req.user_id} "
+            f"days={req.days} status={req.status} has_remark={bool(remark)}"
+        ),
         db=db,
     )
     db.refresh(req)
@@ -113,5 +125,6 @@ def decide_request(
         days=req.days,
         status=req.status,
         reason=req.reason,
+        manager_remark=req.manager_remark,
         created_at=req.created_at,
     )

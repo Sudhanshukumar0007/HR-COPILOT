@@ -1,3 +1,4 @@
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 import sqlite3
@@ -201,9 +202,12 @@ def run_chat_turn(
 
     pending = _extract_interrupt_payload(result)
     if pending is not None:
+        start_day = date.fromisoformat(pending["start_date"]).strftime("%a")
+        end_day = date.fromisoformat(pending["end_date"]).strftime("%a")
         answer = (
-            f"Please confirm your {pending['leave_type']} leave request from "
-            f"{pending['start_date']} to {pending['end_date']} ({pending['days']} day(s))."
+            f"Please confirm your {pending['leave_type']} leave request for "
+            f"{pending['start_date']} ({start_day}) to {pending['end_date']} ({end_day}) "
+            f"({pending['days']} working day(s))."
         )
         return {
             "answer": answer,

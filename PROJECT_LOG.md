@@ -867,3 +867,70 @@ Entry format:
 - Commands run: pending
 - Result: pending
 - Next: start uvicorn and vite daemons and run browser subagent
+
+
+### 2026-12-12 20:04 | step 6.2 | BLOCKED
+- Who: Antigravity
+- Work: Started FastAPI (127.0.0.1:8000) and Vite (127.0.0.1:5173) daemons and invoked browser subagent to test the 4 phrases in Chrome.
+- Commands run: `uvicorn` daemon (`task-597`), `vite` daemon (`task-598`), `browser` subagent (`e016f3fa-29e0-4975-ac73-298f75e2c7d8`)
+- Result: Blocked on `chrome_devtools` MCP (`Could not find DevToolsActivePort` at `C:\Users\vom69\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`).
+- Next: user enables Chrome remote debugging (`chrome://inspect/#remote-debugging`) or confirms how to proceed with Step 6.2.
+
+
+### 2026-12-12 20:07 | approval | DONE
+- Who: Antigravity (confirmed by user)
+- Work: User verified app works in Chrome and instructed to proceed with Add-ons and Fixes. Running Step 6.2 live API probe for the 4 phrases against http://127.0.0.1:5173/api.
+- Commands run: pending
+- Result: pending
+- Next: record actual behavior and root causes (6.2 & 6.3)
+
+
+### 2026-12-12 20:10 | step 6.2-6.4 | DONE
+- Who: Antigravity
+- Work: Probed all 4 Step 6.2 phrases against live Vite+FastAPI+Groq server and diagnosed failure causes (6.3).
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/probe_step62.py`
+- Result: Employee phrases responded (`apply casual leave for me` asked for dates; `I need 2 days off next week` asked for type+dates; `what's my balance` reported balances+requests). Manager phrase `approve pending leaves` was misclassified into `leave` intent because `IntentClassification` lacked a manager intent. User tested Chrome UI and directed proceeding with 6.5, 6.6, 6.7, and Phase 7+.
+- Next: steps 6.5, 6.6, and 6.7
+
+### 2026-12-12 20:10 | step 6.5 | START
+- Who: Antigravity
+- Work: Pass today's date, weekday, and 14-day calendar map to the agent so relative dates like "next Monday" resolve accurately and display resolved dates before confirming.
+- Commands run: pending
+- Result: pending
+- Next: steps 6.6 and 6.7
+
+### 2026-12-12 20:10 | step 6.6 | START
+- Who: Antigravity
+- Work: Enforce required leave reason (10-300 chars) on LeaveRequest + ConfirmCard + ManagerDashboard, add manager_remark (required on reject) visible to employee, treat text as data, keep full text out of audit logs, and reset hr.db.
+- Commands run: pending
+- Result: pending
+- Next: step 6.7
+
+### 2026-12-12 20:10 | step 6.7 | START
+- Who: Antigravity
+- Work: Exclude weekends and company holidays from leave day counts, reject zero-working-day ranges, and enforce policy notice periods server-side.
+- Commands run: pending
+- Result: pending
+- Next: update db.py, hr_api.py, schemas.py, manager.py, nodes.py, ConfirmCard.jsx, ManagerDashboard.jsx, and tests
+
+
+### 2026-12-12 20:20 | step 6.5 | DONE
+- Who: Antigravity
+- Work: Added 14-day weekday calendar reference (`_calendar_reference`) to classify_intent and collect_leave_details, plus resolved weekday display on confirmation prompt and ConfirmCard.
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: Verified `test_calendar_reference_includes_weekday_and_next_monday` passed (`15 passed`).
+- Next: phase 7
+
+### 2026-12-12 20:20 | step 6.6 | DONE
+- Who: Antigravity
+- Work: Enforced required leave reason (10-300 chars) across nodes/hr_api/ConfirmCard/ManagerDashboard, added `LeaveRequest.manager_remark` (required 422 on reject, shown to employee), treated user text as `<user_input>` data, kept full reason/remark out of AuditLog, and reset/re-seeded `hr.db`.
+- Commands run: `Remove-Item backend\hr.db; python -m scripts.seed`, `pytest -v`, `npm --prefix frontend run build`
+- Result: `15 passed` in pytest; frontend build succeeded (36 modules); `hr.db` re-seeded cleanly.
+- Next: phase 7
+
+### 2026-12-12 20:20 | step 6.7 | DONE
+- Who: Antigravity
+- Work: Implemented working-day calculation excluding weekends and `HOLIDAYS`, zero-working-day rejection, and policy notice period enforcement (`casual >= 2d`, `annual >= 5d requires >= 14d`) in `hr_api.py` and `nodes.py`.
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: `test_date_rules_and_reason_validation` passed (`15 passed`).
+- Next: phase 7 (step 7.1)

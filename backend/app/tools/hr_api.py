@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +9,26 @@ from app.audit import log_event
 from app.db import LeaveBalance, LeaveRequest, SessionLocal
 
 VALID_LEAVE_TYPES = {"casual", "sick", "annual"}
+
+# Made-up prototype company holiday calendar (ISO YYYY-MM-DD -> Holiday Name)
+HOLIDAYS: dict[str, str] = {
+    "2026-01-01": "New Year's Day",
+    "2026-01-26": "Republic Day",
+    "2026-03-20": "Spring Holiday",
+    "2026-05-01": "Labor Day",
+    "2026-08-15": "Independence Day",
+    "2026-10-02": "Founder's Day",
+    "2026-11-09": "Autumn Holiday",
+    "2026-12-25": "Christmas Day",
+    "2026-12-26": "Boxing Day",
+    "2027-01-01": "New Year's Day",
+}
+
+NOTICE_PERIOD_DAYS: dict[str, int] = {
+    "casual": 2,
+    "sick": 0,
+    "annual": 0,
+}
 
 
 @contextmanager
@@ -23,13 +43,64 @@ def _session_scope(db: Session | None = None):
         session.close()
 
 
+def validate_reason(reason: str | None) -> str:
+    """Validate that leave reason is 10-300 characters after stripping whitespace."""
+    cleaned = " ".join((reason or "").split())
+    if len(cleaned) < 10 or len(cleaned) > 300:
+        raise ValueError("Leave reason must be between 10 and 300 characters.")
+    return cleaned
+
+
 def calculate_leave_days(start_date: str, end_date: str) -> int:
-    """Validate YYYY-MM-DD dates and return inclusive leave days."""
+    """Validate YYYY-MM-DD dates and return working leave days excluding weekends and holidays."""
     start = date.fromisoformat(start_date)
     end = date.fromisoformat(end_date)
     if end < start:
         raise ValueError("end_date cannot be before start_date")
-    return (end - start).days + 1
+
+    working_days = 0
+    cursor = start
+    while cursor <= end:
+        if cursor.weekday() < 5 and cursor.isoformat() not in HOLIDAYS:
+            working_days += 1
+        cursor += timedelta(days=1)
+
+    if working_days == 0:
+        raise ValueError(
+            "Selected date range has no working days (only weekends or company holidays)."
+        )
+    return working_days
+
+
+def validate_leave_dates(
+    leave_type: str,
+    start_date: str,
+    end_date: str,
+    today: date | None = None,
+) -> int:
+    """Enforce working-day count and policy notice period on the server."""
+    normalized_type = leave_type.strip().lower()
+    if normalized_type not in VALID_LEAVE_TYPES:
+        raise ValueError(f"Unsupported leave type: {leave_type}")
+
+    ref_today = today or date.today()
+    start = date.fromisoformat(start_date)
+    if start < ref_today:
+        raise ValueError("Leave start date cannot be in the past.")
+
+    working_days = calculate_leave_days(start_date, end_date)
+    advance_days = (start - ref_today).days
+
+    min_notice = NOTICE_PERIOD_DAYS.get(normalized_type, 0)
+    if normalized_type == "annual" and working_days >= 5:
+        min_notice = 14
+
+    if advance_days < min_notice:
+        raise ValueError(
+            f"{normalized_type.capitalize()} leave requires at least {min_notice} day(s) advance notice."
+        )
+
+    return working_days
 
 
 def _serialize_request(req: LeaveRequest) -> dict:
@@ -41,6 +112,7 @@ def _serialize_request(req: LeaveRequest) -> dict:
         "days": req.days,
         "status": req.status,
         "reason": req.reason,
+        "manager_remark": req.manager_remark,
         "created_at": req.created_at.isoformat() if req.created_at else None,
     }
 
@@ -72,6 +144,7 @@ def submit_leave(
     end_date: str,
     idempotency_key: str,
     reason: str = "",
+    today: date | None = None,
     db: Session | None = None,
 ) -> dict:
     """Create a pending leave request idempotently for the authenticated user."""
@@ -81,7 +154,8 @@ def submit_leave(
     if not idempotency_key:
         raise ValueError("idempotency_key is required")
 
-    days = calculate_leave_days(start_date, end_date)
+    cleaned_reason = validate_reason(reason)
+    days = validate_leave_dates(normalized_type, start_date, end_date, today=today)
 
     with _session_scope(db) as session:
         existing = (
@@ -113,7 +187,8 @@ def submit_leave(
             end_date=end_date,
             days=days,
             status="pending",
-            reason=reason,
+            reason=cleaned_reason,
+            manager_remark="",
             idempotency_key=idempotency_key,
         )
         session.add(req)
@@ -134,7 +209,7 @@ def submit_leave(
         log_event(
             user_id=user_id,
             action="leave_submitted",
-            detail=f"request_id={req.id} type={normalized_type} days={days}",
+            detail=f"request_id={req.id} type={normalized_type} days={days} reason_len={len(cleaned_reason)}",
             db=session,
         )
         return {**_serialize_request(req), "duplicate": False}
@@ -156,8 +231,6 @@ def create_escalation(
     try:
         days = calculate_leave_days(eff_start, eff_end)
     except ValueError:
-        eff_start = today_iso
-        eff_end = today_iso
         days = 0
 
     idem_key = idempotency_key or f"esc-{user_id}-{uuid.uuid4().hex[:12]}"
@@ -179,6 +252,7 @@ def create_escalation(
             days=days,
             status="escalated",
             reason=reason[:240],
+            manager_remark="",
             idempotency_key=idem_key,
         )
         session.add(req)

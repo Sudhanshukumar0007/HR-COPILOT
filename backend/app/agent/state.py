@@ -14,6 +14,7 @@ class AgentState(TypedDict, total=False):
     leave_type: str | None
     start_date: str | None
     end_date: str | None
+    reason: str | None
     days: int | None
     remaining_balance: int | None
     sources: list[dict[str, str]]

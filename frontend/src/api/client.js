@@ -83,9 +83,9 @@ export function getPending() {
   return request("/manager/requests");
 }
 
-export function decide(requestId, decision) {
+export function decide(requestId, decision, remark = "") {
   return request(`/manager/requests/${requestId}/decision`, {
     method: "POST",
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, remark }),
   });
 }
