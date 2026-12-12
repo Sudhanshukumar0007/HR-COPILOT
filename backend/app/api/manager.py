@@ -1,12 +1,17 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.audit import log_event
-from app.db import LeaveBalance, LeaveRequest, User, get_db
-from app.schemas import DecisionRequest, ManagerLeaveRequestItem
+from app.db import User, get_db
+from app.schemas import (
+    DecisionRequest,
+    EmployeeCreateRequest,
+    EmployeeSummary,
+    ManagerLeaveRequestItem,
+    ResetPasswordRequest,
+    SetBalancesRequest,
+)
 from app.security import get_current_user
+from app.tools import hr_api
 
 router = APIRouter(prefix="/manager", tags=["manager"])
 
@@ -23,33 +28,12 @@ def require_manager(current_user: User = Depends(get_current_user)) -> User:
 
 @router.get("/requests", response_model=list[ManagerLeaveRequestItem])
 def list_pending_requests(
-    _: User = Depends(require_manager),
+    manager: User = Depends(require_manager),
     db: Session = Depends(get_db),
 ) -> list[ManagerLeaveRequestItem]:
     """List all pending leave requests for manager review."""
-    rows = (
-        db.query(LeaveRequest, User)
-        .join(User, LeaveRequest.user_id == User.id)
-        .filter(LeaveRequest.status == "pending")
-        .order_by(LeaveRequest.id.asc())
-        .all()
-    )
-    return [
-        ManagerLeaveRequestItem(
-            id=req.id,
-            employee_username=user.username,
-            employee_name=user.full_name or user.username,
-            leave_type=req.leave_type,
-            start_date=req.start_date,
-            end_date=req.end_date,
-            days=req.days,
-            status=req.status,
-            reason=req.reason,
-            manager_remark=req.manager_remark,
-            created_at=req.created_at,
-        )
-        for req, user in rows
-    ]
+    rows = hr_api.list_pending_requests(actor_role=manager.role, db=db)
+    return [ManagerLeaveRequestItem(**row) for row in rows]
 
 
 @router.post("/requests/{request_id}/decision", response_model=ManagerLeaveRequestItem)
@@ -60,71 +44,121 @@ def decide_request(
     db: Session = Depends(get_db),
 ) -> ManagerLeaveRequestItem:
     """Approve or reject a pending leave request inside a single DB transaction."""
-    req = db.get(LeaveRequest, request_id)
-    if req is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Leave request not found",
+    try:
+        res = hr_api.decide_leave_request(
+            actor_id=manager.id,
+            actor_role=manager.role,
+            request_id=request_id,
+            decision=payload.decision,
+            remark=payload.remark,
+            db=db,
         )
-    if req.status != "pending":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Leave request is already {req.status}",
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    return ManagerLeaveRequestItem(**res)
+
+
+@router.get("/employees", response_model=list[EmployeeSummary])
+def list_employees(
+    manager: User = Depends(require_manager),
+    db: Session = Depends(get_db),
+) -> list[EmployeeSummary]:
+    """List all employees, active status, and leave balances."""
+    rows = hr_api.list_employees(actor_role=manager.role, db=db)
+    return [EmployeeSummary(**row) for row in rows]
+
+
+@router.post("/employees", response_model=EmployeeSummary, status_code=status.HTTP_201_CREATED)
+def add_employee(
+    payload: EmployeeCreateRequest,
+    manager: User = Depends(require_manager),
+    db: Session = Depends(get_db),
+) -> EmployeeSummary:
+    """Create a new employee or manager account with initial leave balances."""
+    try:
+        res = hr_api.add_employee(
+            actor_id=manager.id,
+            actor_role=manager.role,
+            username=payload.username,
+            full_name=payload.full_name,
+            password=payload.password,
+            role=payload.role,
+            balances={"casual": payload.casual, "sick": payload.sick, "annual": payload.annual},
+            db=db,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    return EmployeeSummary(**res)
 
-    employee = db.get(User, req.user_id)
-    now = datetime.now(timezone.utc)
-    remark = " ".join((payload.remark or "").split())[:300]
 
-    if payload.decision == "reject" and not remark:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="A manager remark is required when rejecting a leave request",
+@router.post("/employees/{user_id}/deactivate", response_model=EmployeeSummary)
+def deactivate_employee(
+    user_id: int,
+    manager: User = Depends(require_manager),
+    db: Session = Depends(get_db),
+) -> EmployeeSummary:
+    """Deactivate an employee account and cancel their pending leave requests."""
+    try:
+        res = hr_api.deactivate_employee(
+            actor_id=manager.id,
+            actor_role=manager.role,
+            target_user_id=user_id,
+            db=db,
         )
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    return EmployeeSummary(**res)
 
-    if payload.decision == "approve":
-        bal = (
-            db.query(LeaveBalance)
-            .filter(
-                LeaveBalance.user_id == req.user_id,
-                LeaveBalance.leave_type == req.leave_type,
-            )
-            .first()
+
+@router.post("/employees/{user_id}/reset-password", response_model=EmployeeSummary)
+def reset_password(
+    user_id: int,
+    payload: ResetPasswordRequest,
+    manager: User = Depends(require_manager),
+    db: Session = Depends(get_db),
+) -> EmployeeSummary:
+    """Reset an employee's password."""
+    try:
+        res = hr_api.reset_employee_password(
+            actor_id=manager.id,
+            actor_role=manager.role,
+            target_user_id=user_id,
+            new_password=payload.password,
+            db=db,
         )
-        if bal is None or bal.balance_days < req.days:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Insufficient leave balance to approve request",
-            )
-        bal.balance_days -= req.days
-        req.status = "approved"
-    else:
-        req.status = "rejected"
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+    return EmployeeSummary(**res)
 
-    req.manager_remark = remark
-    req.decided_by = manager.id
-    req.decided_at = now
-    log_event(
-        user_id=manager.id,
-        action=f"manager_{payload.decision}_leave",
-        detail=(
-            f"request_id={req.id} employee_id={req.user_id} "
-            f"days={req.days} status={req.status} has_remark={bool(remark)}"
-        ),
-        db=db,
-    )
-    db.refresh(req)
 
-    return ManagerLeaveRequestItem(
-        id=req.id,
-        employee_username=employee.username if employee else "unknown",
-        employee_name=(employee.full_name or employee.username) if employee else "unknown",
-        leave_type=req.leave_type,
-        start_date=req.start_date,
-        end_date=req.end_date,
-        days=req.days,
-        status=req.status,
-        reason=req.reason,
-        manager_remark=req.manager_remark,
-        created_at=req.created_at,
-    )
+@router.put("/employees/{user_id}/balances", response_model=EmployeeSummary)
+def set_balances(
+    user_id: int,
+    payload: SetBalancesRequest,
+    manager: User = Depends(require_manager),
+    db: Session = Depends(get_db),
+) -> EmployeeSummary:
+    """Update an employee's leave balances."""
+    try:
+        res = hr_api.set_employee_balances(
+            actor_id=manager.id,
+            actor_role=manager.role,
+            target_user_id=user_id,
+            balances={"casual": payload.casual, "sick": payload.sick, "annual": payload.annual},
+            db=db,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+    return EmployeeSummary(**res)

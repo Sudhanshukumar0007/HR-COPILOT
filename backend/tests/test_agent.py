@@ -11,7 +11,12 @@ from sqlalchemy.pool import StaticPool
 
 import app.agent.graph as agent_graph
 from app.agent.nodes import _calendar_reference
-from app.agent.tools import build_employee_tools, tool_schemas_exclude_identity
+from app.agent.tools import (
+    build_employee_tools,
+    build_manager_tools,
+    build_tools_for_user,
+    tool_schemas_exclude_identity,
+)
 from app.config import get_settings
 from app.db import AuditLog, Base, LeaveBalance, LeaveRequest, User, get_db
 from app.main import app
@@ -130,6 +135,48 @@ class FakeToolModel:
         if "approve pending" in text:
             return AIMessage(
                 content="Please open the Manager Dashboard to review and approve pending requests."
+            )
+
+        if "approve request #1" in text:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "tc-decide-1",
+                        "name": "decide_leave",
+                        "args": {"request_id": 1, "decision": "approve", "remark": "Looks good"},
+                    }
+                ],
+            )
+
+        if "add new employee" in text:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "tc-add-emp",
+                        "name": "add_employee",
+                        "args": {"username": "priya", "full_name": "Priya Rao"},
+                    }
+                ],
+            )
+
+        if "deactivate priya" in text:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "tc-deact-priya",
+                        "name": "deactivate_employee",
+                        "args": {"username": "priya"},
+                    }
+                ],
+            )
+
+        if "try manager tool" in text:
+            return AIMessage(
+                content="",
+                tool_calls=[{"id": "tc-unauth-mgr", "name": "list_pending", "args": {}}],
             )
 
         return AIMessage(content="How can I help with HR policies or leave?")
@@ -517,3 +564,175 @@ def test_date_rules_and_reason_validation():
         )
     with pytest.raises(ValueError, match="10 and 300"):
         validate_reason("short")
+
+
+def test_manager_tools_bound_only_for_manager_and_check_role():
+    emp_tools = build_tools_for_user(user_id=1, role="employee")
+    mgr_tools = build_tools_for_user(user_id=2, role="manager")
+    assert len(emp_tools) == 6
+    assert len(mgr_tools) == 10
+    assert build_manager_tools(user_id=1, role="employee") == []
+    assert tool_schemas_exclude_identity(mgr_tools)
+
+
+def test_manager_employee_lifecycle_deactivation_and_chat_approval(env):
+    client = env["client"]
+    emp_h = env["emp_headers"]
+    mgr_h = env["mgr_headers"]
+    Session = env["Session"]
+
+    # Employee cannot access manager employee APIs or manager chat tools
+    assert client.get("/api/manager/employees", headers=emp_h).status_code == 403
+    assert (
+        client.post(
+            "/api/manager/employees",
+            headers=emp_h,
+            json={"username": "x1", "full_name": "X", "password": "secret123"},
+        ).status_code
+        == 403
+    )
+    r_emp_tool = client.post(
+        "/api/chat",
+        headers=emp_h,
+        json={"message": "try manager tool", "thread_id": "t-emp-mgr-tool"},
+    )
+    assert "denied" in r_emp_tool.json()["answer"].lower() or "tool result" in r_emp_tool.json()["answer"].lower()
+
+    # Manager cannot deactivate self
+    mgr_id = [e["id"] for e in client.get("/api/manager/employees", headers=mgr_h).json() if e["username"] == "bob"][0]
+    assert client.post(f"/api/manager/employees/{mgr_id}/deactivate", headers=mgr_h).status_code == 400
+
+    # Manager opens add_employee form via chat -> direct REST POST (no password in chat/audit)
+    r_add_form = client.post(
+        "/api/chat",
+        headers=mgr_h,
+        json={"message": "add new employee", "thread_id": "t-add-emp"},
+    )
+    assert r_add_form.json()["ui"]["action"] == "add_employee"
+    assert r_add_form.json()["ui"]["direct_submit"] is True
+
+    created = client.post(
+        "/api/manager/employees",
+        headers=mgr_h,
+        json={
+            "username": "priya",
+            "full_name": "Priya Rao",
+            "password": "priya-secret-pw",
+            "role": "employee",
+            "casual": 10,
+            "sick": 10,
+            "annual": 15,
+        },
+    )
+    assert created.status_code == 201
+    priya_id = created.json()["id"]
+
+    # Close direct form on chat thread
+    client.post(
+        "/api/chat/form",
+        headers=mgr_h,
+        json={"thread_id": "t-add-emp", "action": "add_employee", "cancelled": True},
+    )
+
+    # New employee logs in and submits a leave request
+    priya_tok = client.post(
+        "/api/auth/login", json={"username": "priya", "password": "priya-secret-pw"}
+    ).json()["access_token"]
+    priya_h = {"Authorization": f"Bearer {priya_tok}"}
+
+    client.post(
+        "/api/chat",
+        headers=priya_h,
+        json={
+            "message": f"Casual leave from {RANGE_1} for attending a family event out of town",
+            "thread_id": "t-priya-1",
+        },
+    )
+    client.post(
+        "/api/chat/confirm",
+        headers=priya_h,
+        json={"thread_id": "t-priya-1", "approved": True},
+    )
+
+    # Manager approves request #1 from chat (requires confirmation)
+    r_mgr_dec = client.post(
+        "/api/chat",
+        headers=mgr_h,
+        json={"message": "approve request #1", "thread_id": "t-mgr-decide"},
+    )
+    assert r_mgr_dec.json()["pending_action"]["type"] == "decide_leave"
+    r_mgr_conf = client.post(
+        "/api/chat/confirm",
+        headers=mgr_h,
+        json={"thread_id": "t-mgr-decide", "approved": True},
+    )
+    assert "approved" in r_mgr_conf.json()["answer"].lower()
+
+    # Submit a second pending request for priya, then deactivate priya via chat
+    client.post(
+        "/api/chat",
+        headers=priya_h,
+        json={
+            "message": f"Casual leave from {RANGE_2} for personal errand requiring two days off",
+            "thread_id": "t-priya-2",
+        },
+    )
+    client.post(
+        "/api/chat/confirm",
+        headers=priya_h,
+        json={"thread_id": "t-priya-2", "approved": True},
+    )
+
+    r_deact = client.post(
+        "/api/chat",
+        headers=mgr_h,
+        json={"message": "deactivate priya", "thread_id": "t-mgr-deact"},
+    )
+    assert r_deact.json()["pending_action"]["type"] == "deactivate_employee"
+    r_deact_conf = client.post(
+        "/api/chat/confirm",
+        headers=mgr_h,
+        json={"thread_id": "t-mgr-deact", "approved": True},
+    )
+    assert "deactivated" in r_deact_conf.json()["answer"].lower()
+
+    # Deactivated user cannot log in AND existing token is rejected
+    assert (
+        client.post(
+            "/api/auth/login", json={"username": "priya", "password": "priya-secret-pw"}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/chat",
+            headers=priya_h,
+            json={"message": "what's my balance", "thread_id": "t-priya-3"},
+        ).status_code
+        == 401
+    )
+
+    # Pending request #2 was cancelled, history #1 survived, password never in audit logs
+    with Session() as db:
+        assert db.get(LeaveRequest, 1).status == "approved"
+        assert db.get(LeaveRequest, 2).status == "cancelled"
+        assert db.get(User, priya_id).is_active is False
+        logs = db.query(AuditLog).all()
+        assert all("priya-secret-pw" not in row.detail for row in logs)
+
+    # Manager can reset password and set balances
+    assert (
+        client.post(
+            f"/api/manager/employees/{priya_id}/reset-password",
+            headers=mgr_h,
+            json={"password": "new-secret-pw"},
+        ).status_code
+        == 200
+    )
+    bal_up = client.put(
+        f"/api/manager/employees/{priya_id}/balances",
+        headers=mgr_h,
+        json={"casual": 5, "sick": 8, "annual": 10},
+    )
+    assert bal_up.status_code == 200
+    assert bal_up.json()["balances"]["casual"] == 5

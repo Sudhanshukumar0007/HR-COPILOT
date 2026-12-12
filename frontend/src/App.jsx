@@ -68,7 +68,7 @@ export default function App() {
       {!auth ? (
         <Login onLogin={handleLogin} />
       ) : auth.role === "manager" && view === "manager" ? (
-        <ManagerDashboard onOpenChat={() => setView("chat")} />
+        <ManagerDashboard currentUser={auth} onOpenChat={() => setView("chat")} />
       ) : (
         <Chat user={auth} onOpenManager={() => setView("manager")} />
       )}

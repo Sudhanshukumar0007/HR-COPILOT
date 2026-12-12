@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
     Integer,
@@ -42,6 +43,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="employee")
     full_name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     balances: Mapped[list["LeaveBalance"]] = relationship(back_populates="user")
     requests: Mapped[list["LeaveRequest"]] = relationship(

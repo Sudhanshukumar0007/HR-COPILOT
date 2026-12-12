@@ -30,12 +30,12 @@ Extends `GUIDE.md` (Phases 1-5). Approved by Sudhanshu as a plan change. All `AG
 **Done when:** "apply leave for me" opens a form, submitting shows a confirmation, Confirm creates exactly one request, and Cancel creates none.
 
 ## Phase 8: Manager controls
-- [ ] **8.1** `db.py`: add `User.is_active`. `create_all` does not alter existing tables, so delete the local `hr.db` and re-seed.
-- [ ] **8.2** `api/manager.py`: list, add and deactivate employees; reset password; set leave balances. Manager only.
-- [ ] **8.3** Remove means **deactivate**, so leave history and audit logs survive. A deactivated user cannot log in, and existing tokens are rejected in `get_current_user`. Their pending requests are cancelled. A manager cannot deactivate themselves.
-- [ ] **8.4** Manager screen: Employees tab with an Add form and a Deactivate button with confirmation.
-- [ ] **8.5** Manager agent tools: `list_pending`, `decide_leave`, `add_employee`, `deactivate_employee`. Bind them only for managers **and** check the role inside each tool. Every write needs confirmation.
-- [ ] **8.6** The add-employee form in chat posts straight to the REST endpoint. Passwords must never reach the LLM, chat history, checkpointer or logs.
+- [x] **8.1** `db.py`: add `User.is_active`. `create_all` does not alter existing tables, so delete the local `hr.db` and re-seed.
+- [x] **8.2** `api/manager.py`: list, add and deactivate employees; reset password; set leave balances. Manager only.
+- [x] **8.3** Remove means **deactivate**, so leave history and audit logs survive. A deactivated user cannot log in, and existing tokens are rejected in `get_current_user`. Their pending requests are cancelled. A manager cannot deactivate themselves.
+- [x] **8.4** Manager screen: Employees tab with an Add form and a Deactivate button with confirmation.
+- [x] **8.5** Manager agent tools: `list_pending`, `decide_leave`, `add_employee`, `deactivate_employee`. Bind them only for managers **and** check the role inside each tool. Every write needs confirmation.
+- [x] **8.6** The add-employee form in chat posts straight to the REST endpoint. Passwords must never reach the LLM, chat history, checkpointer or logs.
 
 **Done when:** the manager can add an employee who then logs in, deactivate them so login fails, and approve a request from chat. An employee attempting any of these gets refused.
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { confirmAction, sendMessage, submitForm } from "../api/client";
+import { addEmployee, confirmAction, sendMessage, submitForm } from "../api/client";
 import ActionForm from "../components/ActionForm";
 import ConfirmCard from "../components/ConfirmCard";
 import MessageBubble from "../components/MessageBubble";
@@ -65,6 +65,32 @@ export default function Chat({ user, onOpenManager }) {
     setError("");
     setLoading(true);
     try {
+      if (activeUi.direct_submit && activeUi.action === "add_employee") {
+        // Step 8.6: Post directly to REST endpoint so password never enters chat/checkpointer/LLM.
+        const created = await addEmployee({
+          username: values.username,
+          full_name: values.full_name,
+          password: values.password,
+          role: values.role || "employee",
+          casual: Number(values.casual ?? 12),
+          sick: Number(values.sick ?? 10),
+          annual: Number(values.annual ?? 15),
+        });
+        await submitForm(threadId, "add_employee", {}, true);
+        setActiveUi(null);
+        setPendingAction(null);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `emp-${Date.now()}`,
+            role: "assistant",
+            content: `Employee "${created.username}" (${created.role}) created with initial leave balances.`,
+            sources: [],
+          },
+        ]);
+        return;
+      }
+
       const response = await submitForm(threadId, activeUi.action, values, false);
       setActiveUi(response.ui || null);
       setPendingAction(response.pending_action || null);

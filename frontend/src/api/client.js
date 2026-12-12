@@ -96,3 +96,34 @@ export function decide(requestId, decision, remark = "") {
     body: JSON.stringify({ decision, remark }),
   });
 }
+
+export function listEmployees() {
+  return request("/manager/employees");
+}
+
+export function addEmployee(payload) {
+  return request("/manager/employees", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deactivateEmployee(userId) {
+  return request(`/manager/employees/${userId}/deactivate`, {
+    method: "POST",
+  });
+}
+
+export function resetEmployeePassword(userId, password) {
+  return request(`/manager/employees/${userId}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function setEmployeeBalances(userId, balances) {
+  return request(`/manager/employees/${userId}/balances`, {
+    method: "PUT",
+    body: JSON.stringify(balances),
+  });
+}

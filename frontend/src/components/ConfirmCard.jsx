@@ -31,6 +31,10 @@ export default function ConfirmCard({ action, onConfirm, onCancel, disabled = fa
       ? "Confirm Leave Cancellation"
       : action.type === "create_hr_ticket"
       ? "Confirm HR Ticket"
+      : action.type === "decide_leave"
+      ? `Confirm Leave ${action.decision === "reject" ? "Rejection" : "Approval"}`
+      : action.type === "deactivate_employee"
+      ? "Confirm Account Deactivation"
       : "Confirm Leave Request";
 
   return (
@@ -48,11 +52,28 @@ export default function ConfirmCard({ action, onConfirm, onCancel, disabled = fa
               <strong>Description:</strong> {action.description}
             </div>
           </>
+        ) : action.type === "deactivate_employee" ? (
+          <>
+            <div>
+              <strong>Username:</strong> {action.username}
+            </div>
+            <div>
+              <strong>Name:</strong> {action.full_name}
+            </div>
+            <div>
+              <strong>Role:</strong> {action.role}
+            </div>
+          </>
         ) : (
           <>
             {action.request_id ? (
               <div>
                 <strong>Request #:</strong> {action.request_id}
+              </div>
+            ) : null}
+            {action.employee_username ? (
+              <div>
+                <strong>Employee:</strong> {action.employee_name} ({action.employee_username})
               </div>
             ) : null}
             <div>
@@ -73,6 +94,11 @@ export default function ConfirmCard({ action, onConfirm, onCancel, disabled = fa
             {action.reason ? (
               <div>
                 <strong>Reason:</strong> {action.reason}
+              </div>
+            ) : null}
+            {action.remark ? (
+              <div>
+                <strong>Manager remark:</strong> {action.remark}
               </div>
             ) : null}
           </>

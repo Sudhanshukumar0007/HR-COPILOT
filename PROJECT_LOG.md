@@ -965,3 +965,26 @@ Entry format:
 - Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`, `npm --prefix frontend run build`, `backend\.venv\Scripts\python.exe .../scratch/test_phase7_live_groq.py`
 - Result: `17 passed in 38.43s`; Vite build passed (37 modules); live Groq `openai/gpt-oss-120b` completed policy lookup with sources, prefilled `apply_leave` form, form validation, ConfirmCard, leave submission, and balance check.
 - Next: phase 8 (step 8.1)
+
+
+### 2026-12-12 20:45 | step 8.1-8.3 | START
+- Who: Antigravity
+- Work: Add User.is_active in db.py, reject deactivated users in login and get_current_user, implement manager employee CRUD/deactivate/reset-password/set-balances endpoints in api/manager.py and hr_api.py, then reset and re-seed hr.db.
+- Commands run: pending
+- Result: pending
+- Next: step 8.4 (ManagerDashboard Employees tab) and 8.5-8.6 (manager agent tools & direct-submit add-employee form)
+
+
+### 2026-12-12 20:55 | step 8.1-8.6 | DONE
+- Who: Antigravity
+- Work: Added User.is_active in db.py, rejected deactivated accounts in auth/login and security/get_current_user, added manager employee endpoints (list/add/deactivate/reset-password/set-balances) in hr_api.py and api/manager.py, added Employees tab with Add form & confirmed Deactivate in ManagerDashboard.jsx, bound manager chat tools (list_pending, decide_leave, add_employee, deactivate_employee) only for managers with in-tool role checks and confirmation, made add_employee chat form post directly to REST API without passwords touching LLM/checkpointer/logs, and re-seeded hr.db.
+- Commands run: `Remove-Item backend\hr.db; python -m scripts.seed`, `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`, `npm --prefix frontend run build`
+- Result: `19 passed in 32.55s`; Vite build succeeded (37 modules); `hr.db` re-seeded cleanly.
+- Next: phase 9 (steps 9.1-9.4)
+
+### 2026-12-12 20:55 | step 9.1-9.4 | START
+- Who: Antigravity
+- Work: Implement Phase 9 extra agentic features: pre-apply planning checks (balance, overlapping requests, holiday calendar) with fix suggestions, UI activity trace, manager review assistant panel (balance, team overlap, non-binding suggestion), and employee login notifications for decided requests.
+- Commands run: pending
+- Result: pending
+- Next: implement 9.1-9.4 across backend and frontend and verify with pytest + vite build

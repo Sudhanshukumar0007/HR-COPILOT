@@ -63,3 +63,32 @@ class ManagerLeaveRequestItem(BaseModel):
     reason: str = ""
     manager_remark: str = ""
     created_at: datetime | None = None
+
+
+class EmployeeCreateRequest(BaseModel):
+    username: str = Field(..., min_length=2, max_length=64)
+    full_name: str = Field(..., min_length=1, max_length=128)
+    password: str = Field(..., min_length=6, max_length=128)
+    role: Literal["employee", "manager"] = "employee"
+    casual: int = Field(default=12, ge=0, le=365)
+    sick: int = Field(default=10, ge=0, le=365)
+    annual: int = Field(default=15, ge=0, le=365)
+
+
+class ResetPasswordRequest(BaseModel):
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class SetBalancesRequest(BaseModel):
+    casual: int = Field(..., ge=0, le=365)
+    sick: int = Field(..., ge=0, le=365)
+    annual: int = Field(..., ge=0, le=365)
+
+
+class EmployeeSummary(BaseModel):
+    id: int
+    username: str
+    full_name: str
+    role: str
+    is_active: bool
+    balances: dict[str, int] = Field(default_factory=dict)

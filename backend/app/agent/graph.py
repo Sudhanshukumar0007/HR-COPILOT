@@ -190,6 +190,15 @@ def _format_confirm_prompt(pending: dict[str, Any]) -> str:
         )
     if action_type == "create_hr_ticket":
         return f"Please confirm creating HR ticket: {pending.get('subject', '')}."
+    if action_type == "decide_leave":
+        return (
+            f"Please confirm {pending['decision']} for request #{pending['request_id']} "
+            f"({pending['employee_username']}: {pending['leave_type']} {pending['start_date']} to {pending['end_date']})."
+        )
+    if action_type == "deactivate_employee":
+        return (
+            f"Please confirm deactivating employee '{pending['username']}' ({pending['full_name']})."
+        )
     return "Please confirm the pending action."
 
 

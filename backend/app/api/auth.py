@@ -13,16 +13,16 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     """Authenticate user credentials and return a signed JWT and role."""
     user = db.query(User).filter(User.username == payload.username).first()
-    if user is None or not verify_password(payload.password, user.password_hash):
+    if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
         log_event(
             user_id=user.id if user else None,
             action="login_failed",
-            detail=f"username={payload.username}",
+            detail=f"username={payload.username} active={user.is_active if user else False}",
             db=db,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
+            detail="Invalid username, password, or deactivated account",
         )
 
     token = create_access_token(user_id=user.id, username=user.username, role=user.role)
