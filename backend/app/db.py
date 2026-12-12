@@ -21,6 +21,10 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 def _resolve_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
     prefix = "sqlite:///./"
     if url.startswith(prefix):
         rel = url[len(prefix) :]

@@ -21,6 +21,6 @@ services:
       - key: FRONTEND_ORIGIN
         sync: false
       - key: DATABASE_URL
-        value: sqlite:///./data/hr.db
+        sync: false
       - key: CHROMA_DIR
         value: ./data/chroma_db
