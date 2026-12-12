@@ -3,10 +3,15 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.agent.graph import ThreadAccessError, confirm_chat_action, run_chat_turn
+from app.agent.graph import (
+    ThreadAccessError,
+    confirm_chat_action,
+    run_chat_turn,
+    submit_chat_form,
+)
 from app.audit import log_event
 from app.db import User, get_db
-from app.schemas import ChatRequest, ChatResponse, ConfirmRequest
+from app.schemas import ChatRequest, ChatResponse, ConfirmRequest, FormSubmitRequest
 from app.security import get_current_user
 
 router = APIRouter(tags=["chat"])
@@ -37,13 +42,52 @@ def chat(
     log_event(
         user_id=current_user.id,
         action="chat_turn",
-        detail=f"role={current_user.role} thread_id={thread_id} pending={bool(result['pending_action'])}",
+        detail=(
+            f"role={current_user.role} thread_id={thread_id} "
+            f"pending={bool(result['pending_action'])} ui={bool(result.get('ui'))}"
+        ),
         db=db,
     )
     return ChatResponse(
         answer=result["answer"],
         sources=result["sources"],
         pending_action=result["pending_action"],
+        ui=result.get("ui"),
+    )
+
+
+@router.post("/chat/form", response_model=ChatResponse)
+def chat_form(
+    payload: FormSubmitRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ChatResponse:
+    """Submit or cancel an interactive form on a conversation thread."""
+    try:
+        result = submit_chat_form(
+            user_id=current_user.id,
+            thread_id=payload.thread_id,
+            values=payload.values,
+            cancelled=payload.cancelled,
+            db=db,
+        )
+    except ThreadAccessError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied for this conversation thread",
+        )
+
+    log_event(
+        user_id=current_user.id,
+        action="chat_form",
+        detail=f"thread_id={payload.thread_id} action={payload.action} cancelled={payload.cancelled}",
+        db=db,
+    )
+    return ChatResponse(
+        answer=result["answer"],
+        sources=result["sources"],
+        pending_action=result["pending_action"],
+        ui=result.get("ui"),
     )
 
 
@@ -53,7 +97,7 @@ def chat_confirm(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ChatResponse:
-    """Confirm or cancel a pending leave action on a conversation thread."""
+    """Confirm or cancel a pending leave/ticket action on a conversation thread."""
     try:
         result = confirm_chat_action(
             user_id=current_user.id,
@@ -77,4 +121,5 @@ def chat_confirm(
         answer=result["answer"],
         sources=result["sources"],
         pending_action=result["pending_action"],
+        ui=result.get("ui"),
     )

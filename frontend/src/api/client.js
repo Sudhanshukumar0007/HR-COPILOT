@@ -72,6 +72,13 @@ export function sendMessage(message, threadId) {
   });
 }
 
+export function submitForm(threadId, action, values = {}, cancelled = false) {
+  return request("/chat/form", {
+    method: "POST",
+    body: JSON.stringify({ thread_id: threadId, action, values, cancelled }),
+  });
+}
+
 export function confirmAction(threadId, approved) {
   return request("/chat/confirm", {
     method: "POST",

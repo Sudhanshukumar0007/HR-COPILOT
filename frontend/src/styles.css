@@ -99,7 +99,10 @@ body {
 }
 
 input[type="text"],
-input[type="password"] {
+input[type="password"],
+input[type="date"],
+input[type="number"],
+select {
   width: 100%;
   padding: 0.65rem 0.8rem;
   border: 1px solid #cbd5e1;

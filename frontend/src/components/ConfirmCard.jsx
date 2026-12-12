@@ -26,30 +26,57 @@ export default function ConfirmCard({ action, onConfirm, onCancel, disabled = fa
     }
   }
 
+  const title =
+    action.type === "cancel_leave"
+      ? "Confirm Leave Cancellation"
+      : action.type === "create_hr_ticket"
+      ? "Confirm HR Ticket"
+      : "Confirm Leave Request";
+
   return (
     <div className="confirm-card" data-testid="confirm-card">
       <div>
-        <strong>Confirm Leave Request</strong>
+        <strong>{title}</strong>
       </div>
       <div className="small">
-        <div>
-          <strong>Type:</strong> {action.leave_type}
-        </div>
-        <div>
-          <strong>Dates:</strong> {formatWithDay(action.start_date)} to{" "}
-          {formatWithDay(action.end_date)}
-        </div>
-        <div>
-          <strong>Working days:</strong> {action.days}
-        </div>
-        <div>
-          <strong>Remaining balance:</strong> {action.remaining_balance} day(s)
-        </div>
-        {action.reason ? (
-          <div>
-            <strong>Reason:</strong> {action.reason}
-          </div>
-        ) : null}
+        {action.type === "create_hr_ticket" ? (
+          <>
+            <div>
+              <strong>Subject:</strong> {action.subject}
+            </div>
+            <div>
+              <strong>Description:</strong> {action.description}
+            </div>
+          </>
+        ) : (
+          <>
+            {action.request_id ? (
+              <div>
+                <strong>Request #:</strong> {action.request_id}
+              </div>
+            ) : null}
+            <div>
+              <strong>Type:</strong> {action.leave_type}
+            </div>
+            <div>
+              <strong>Dates:</strong> {formatWithDay(action.start_date)} to{" "}
+              {formatWithDay(action.end_date)}
+            </div>
+            <div>
+              <strong>Working days:</strong> {action.days}
+            </div>
+            {action.remaining_balance !== undefined ? (
+              <div>
+                <strong>Remaining balance:</strong> {action.remaining_balance} day(s)
+              </div>
+            ) : null}
+            {action.reason ? (
+              <div>
+                <strong>Reason:</strong> {action.reason}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
       <div className="confirm-actions">
         <button

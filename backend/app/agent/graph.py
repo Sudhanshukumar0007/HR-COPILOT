@@ -13,15 +13,11 @@ from langgraph.types import Command
 from sqlalchemy.orm import Session
 
 from app.agent.nodes import (
-    balance_answer,
-    check_balance,
-    classify_intent,
-    collect_leave_details,
-    confirm,
-    escalate,
-    other_answer,
-    policy_answer,
-    submit,
+    agent_node,
+    collect_form,
+    confirm_write,
+    execute_write,
+    tools_node,
 )
 from app.agent.state import AgentState
 from app.db import ChatThread, SessionLocal
@@ -54,35 +50,35 @@ def _check_or_bind_thread(thread_id: str, user_id: int, session: Session) -> Non
         raise ThreadAccessError("Thread belongs to another user")
 
 
-def _route_intent(state: AgentState) -> str:
-    intent = state.get("intent", "other")
-    if intent == "policy":
-        return "policy"
-    if intent == "leave":
-        return "details"
-    if intent == "balance":
-        return "balance"
-    return "other"
+def _route_after_agent(state: AgentState) -> str:
+    last_msg = state["messages"][-1]
+    if getattr(last_msg, "tool_calls", None):
+        return "tools"
+    return "end"
 
 
-def _route_details(state: AgentState) -> str:
-    if state.get("needs_clarification"):
-        return "clarify"
-    if state.get("needs_escalation"):
-        return "escalate"
-    return "check_balance"
+def _route_after_tools(state: AgentState) -> str:
+    pw = state.get("pending_write")
+    if not pw:
+        return "agent"
+    if pw.get("needs_form"):
+        return "collect_form"
+    return "confirm_write"
 
 
-def _route_balance(state: AgentState) -> str:
-    if state.get("needs_escalation"):
-        return "escalate"
-    return "confirm"
+def _route_after_form(state: AgentState) -> str:
+    pw = state.get("pending_write")
+    if pw is None:
+        return "end"
+    if pw.get("needs_form"):
+        return "collect_form"
+    return "confirm_write"
 
 
-def _route_confirm(state: AgentState) -> str:
+def _route_after_confirm(state: AgentState) -> str:
     if state.get("confirmed"):
-        return "submit"
-    return "cancelled"
+        return "execute_write"
+    return "end"
 
 
 def build_graph(
@@ -91,65 +87,61 @@ def build_graph(
     store: Chroma | None = None,
     db: Session | None = None,
 ):
-    """Build and compile the HR Copilot LangGraph workflow with SQLite checkpointing."""
+    """Build and compile the HR Copilot tool-calling LangGraph with SQLite checkpointing."""
     if checkpointer is None:
         conn = sqlite3.connect(str(DEFAULT_CHECKPOINT_DB), check_same_thread=False)
         checkpointer = SqliteSaver(conn)
 
     graph = StateGraph(AgentState)
 
-    graph.add_node("classify_intent", lambda s: classify_intent(s, llm=llm))
-    graph.add_node("policy", lambda s: policy_answer(s, llm=llm, store=store))
-    graph.add_node("balance", lambda s, config: balance_answer(s, config=config, db=db))
-    graph.add_node("other", other_answer)
-    graph.add_node("details", lambda s: collect_leave_details(s, llm=llm))
-    graph.add_node("check_balance", lambda s, config: check_balance(s, config=config, db=db))
-    graph.add_node("confirm", confirm)
-    graph.add_node("submit", lambda s, config: submit(s, config=config, db=db))
-    graph.add_node("escalate", lambda s, config: escalate(s, config=config, db=db))
+    graph.add_node(
+        "agent",
+        lambda s, config: agent_node(s, config=config, llm=llm, store=store, db=db),
+    )
+    graph.add_node(
+        "tools",
+        lambda s, config: tools_node(s, config=config, store=store, db=db),
+    )
+    graph.add_node(
+        "collect_form",
+        lambda s, config: collect_form(s, config=config, db=db),
+    )
+    graph.add_node("confirm_write", confirm_write)
+    graph.add_node(
+        "execute_write",
+        lambda s, config: execute_write(s, config=config, db=db),
+    )
 
-    graph.add_edge(START, "classify_intent")
+    graph.add_edge(START, "agent")
     graph.add_conditional_edges(
-        "classify_intent",
-        _route_intent,
-        {
-            "policy": "policy",
-            "details": "details",
-            "balance": "balance",
-            "other": "other",
-        },
+        "agent",
+        _route_after_agent,
+        {"tools": "tools", "end": END},
     )
-    graph.add_edge("policy", END)
-    graph.add_edge("balance", END)
-    graph.add_edge("other", END)
-
     graph.add_conditional_edges(
-        "details",
-        _route_details,
+        "tools",
+        _route_after_tools,
         {
-            "clarify": END,
-            "escalate": "escalate",
-            "check_balance": "check_balance",
+            "agent": "agent",
+            "collect_form": "collect_form",
+            "confirm_write": "confirm_write",
         },
     )
     graph.add_conditional_edges(
-        "check_balance",
-        _route_balance,
+        "collect_form",
+        _route_after_form,
         {
-            "escalate": "escalate",
-            "confirm": "confirm",
+            "collect_form": "collect_form",
+            "confirm_write": "confirm_write",
+            "end": END,
         },
     )
     graph.add_conditional_edges(
-        "confirm",
-        _route_confirm,
-        {
-            "submit": "submit",
-            "cancelled": END,
-        },
+        "confirm_write",
+        _route_after_confirm,
+        {"execute_write": "execute_write", "end": END},
     )
-    graph.add_edge("submit", END)
-    graph.add_edge("escalate", END)
+    graph.add_edge("execute_write", END)
 
     return graph.compile(checkpointer=checkpointer)
 
@@ -169,6 +161,64 @@ def _extract_interrupt_payload(result: dict[str, Any]) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else {"value": value}
 
 
+def _active_interrupt_value(snapshot: Any) -> dict[str, Any] | None:
+    if not snapshot or not getattr(snapshot, "tasks", None):
+        return None
+    for task in snapshot.tasks:
+        interrupts = getattr(task, "interrupts", None) or ()
+        if interrupts:
+            val = getattr(interrupts[0], "value", interrupts[0])
+            if isinstance(val, dict):
+                return val
+    return None
+
+
+def _format_confirm_prompt(pending: dict[str, Any]) -> str:
+    action_type = pending.get("type")
+    if action_type == "apply_leave":
+        start_day = date.fromisoformat(pending["start_date"]).strftime("%a")
+        end_day = date.fromisoformat(pending["end_date"]).strftime("%a")
+        return (
+            f"Please confirm your {pending['leave_type']} leave request for "
+            f"{pending['start_date']} ({start_day}) to {pending['end_date']} ({end_day}) "
+            f"({pending['days']} working day(s))."
+        )
+    if action_type == "cancel_leave":
+        return (
+            f"Please confirm cancelling leave request #{pending['request_id']} "
+            f"({pending['leave_type']} {pending['start_date']} to {pending['end_date']})."
+        )
+    if action_type == "create_hr_ticket":
+        return f"Please confirm creating HR ticket: {pending.get('subject', '')}."
+    return "Please confirm the pending action."
+
+
+def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
+    intr = _extract_interrupt_payload(result)
+    if intr is not None:
+        if intr.get("type") == "form":
+            msg = intr.get("error") or f"Please complete the {intr.get('title', 'request')} form below."
+            return {
+                "answer": msg,
+                "sources": [],
+                "pending_action": None,
+                "ui": intr,
+            }
+        return {
+            "answer": _format_confirm_prompt(intr),
+            "sources": [],
+            "pending_action": intr,
+            "ui": None,
+        }
+
+    return {
+        "answer": result.get("answer", ""),
+        "sources": result.get("sources", []),
+        "pending_action": None,
+        "ui": None,
+    }
+
+
 def run_chat_turn(
     user_id: int,
     role: str,
@@ -177,49 +227,70 @@ def run_chat_turn(
     graph: Any | None = None,
     db: Session | None = None,
 ) -> dict[str, Any]:
-    """Run one user turn through the graph after verifying thread ownership."""
+    """Run one user turn through the tool-calling graph after verifying thread ownership."""
     ensure_thread_owner(thread_id=thread_id, user_id=user_id, db=db)
     target_graph = graph or get_graph()
     config = {"configurable": {"thread_id": thread_id, "db": db}}
 
     snapshot = target_graph.get_state(config)
-    if snapshot and snapshot.tasks:
-        pending = snapshot.values.get("pending_action")
-        return {
-            "answer": "You have a pending leave request awaiting confirmation. Please Confirm or Cancel it first.",
-            "sources": [],
-            "pending_action": pending,
-        }
+    active_intr = _active_interrupt_value(snapshot)
+    if active_intr is not None:
+        if active_intr.get("type") == "form":
+            # Step 7.7: A new chat message while a form is open cancels that form.
+            target_graph.invoke(Command(resume={"cancelled": True}), config=config)
+        else:
+            return {
+                "answer": "You have a pending action awaiting confirmation. Please Confirm or Cancel it first.",
+                "sources": [],
+                "pending_action": active_intr,
+                "ui": None,
+            }
 
     result = target_graph.invoke(
         {
             "messages": [HumanMessage(content=message)],
             "user_id": user_id,
             "role": role,
+            "tool_calls_count": 0,
+            "sources": [],
+            "pending_action": None,
+            "pending_write": None,
+            "ui": None,
+            "confirmed": None,
         },
         config=config,
     )
+    return _format_graph_output(result)
 
-    pending = _extract_interrupt_payload(result)
-    if pending is not None:
-        start_day = date.fromisoformat(pending["start_date"]).strftime("%a")
-        end_day = date.fromisoformat(pending["end_date"]).strftime("%a")
-        answer = (
-            f"Please confirm your {pending['leave_type']} leave request for "
-            f"{pending['start_date']} ({start_day}) to {pending['end_date']} ({end_day}) "
-            f"({pending['days']} working day(s))."
-        )
+
+def submit_chat_form(
+    user_id: int,
+    thread_id: str,
+    values: dict[str, Any],
+    cancelled: bool = False,
+    graph: Any | None = None,
+    db: Session | None = None,
+) -> dict[str, Any]:
+    """Resume an open form interrupt with user-submitted form values or cancellation."""
+    ensure_thread_owner(thread_id=thread_id, user_id=user_id, db=db)
+    target_graph = graph or get_graph()
+    config = {"configurable": {"thread_id": thread_id, "db": db}}
+
+    snapshot = target_graph.get_state(config)
+    active_intr = _active_interrupt_value(snapshot)
+    if active_intr is None or active_intr.get("type") != "form":
         return {
-            "answer": answer,
+            "answer": "No open form to submit; it may have been cancelled or already completed.",
             "sources": [],
-            "pending_action": pending,
+            "pending_action": None,
+            "ui": None,
         }
 
-    return {
-        "answer": result.get("answer", ""),
-        "sources": result.get("sources", []),
-        "pending_action": None,
-    }
+    result = target_graph.invoke(
+        Command(resume={"cancelled": cancelled, "values": values}),
+        config=config,
+    )
+    return _format_graph_output(result)
 
 
 def confirm_chat_action(
@@ -235,19 +306,17 @@ def confirm_chat_action(
     config = {"configurable": {"thread_id": thread_id, "db": db}}
 
     snapshot = target_graph.get_state(config)
-    if not snapshot or not snapshot.tasks:
+    active_intr = _active_interrupt_value(snapshot)
+    if active_intr is None or active_intr.get("type") == "form":
         return {
             "answer": "No pending action to confirm; your request has already been processed or cancelled.",
             "sources": [],
             "pending_action": None,
+            "ui": None,
         }
 
     result = target_graph.invoke(
         Command(resume={"approved": approved}),
         config=config,
     )
-    return {
-        "answer": result.get("answer", ""),
-        "sources": result.get("sources", []),
-        "pending_action": None,
-    }
+    return _format_graph_output(result)

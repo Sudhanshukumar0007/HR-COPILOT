@@ -18,11 +18,19 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceItem] = Field(default_factory=list)
     pending_action: dict[str, Any] | None = None
+    ui: dict[str, Any] | None = None
 
 
 class ConfirmRequest(BaseModel):
     thread_id: str = Field(..., min_length=1)
     approved: bool
+
+
+class FormSubmitRequest(BaseModel):
+    thread_id: str = Field(..., min_length=1)
+    action: str = "apply_leave"
+    values: dict[str, Any] = Field(default_factory=dict)
+    cancelled: bool = False
 
 
 class LoginRequest(BaseModel):

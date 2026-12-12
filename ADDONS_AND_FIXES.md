@@ -18,14 +18,14 @@ Extends `GUIDE.md` (Phases 1-5). Approved by Sudhanshu as a plan change. All `AG
 **Done when:** every phrase in 6.2 has a logged result, and the found bugs have passing tests.
 
 ## Phase 7: Real agent with forms
-- [ ] **7.1** `agent/tools.py`: tools `get_leave_balance`, `list_my_requests`, `search_policy`, `apply_leave`, `cancel_leave`, `create_hr_ticket`.
-- [ ] **7.2** `agent/graph.py`, `nodes.py`: replace fixed intent routing with a tool-calling loop (LLM picks a tool, tool runs, LLM reads the result, repeats). Limit it to 6 tool calls per turn.
-- [ ] **7.3** Read tools run directly. Write tools go: validate, `interrupt()` for confirmation, execute once. No side effects before the interrupt. Handle one write action at a time.
-- [ ] **7.4** Missing details: interrupt with a form instead of asking one question at a time. Example response:
+- [x] **7.1** `agent/tools.py`: tools `get_leave_balance`, `list_my_requests`, `search_policy`, `apply_leave`, `cancel_leave`, `create_hr_ticket`.
+- [x] **7.2** `agent/graph.py`, `nodes.py`: replace fixed intent routing with a tool-calling loop (LLM picks a tool, tool runs, LLM reads the result, repeats). Limit it to 6 tool calls per turn.
+- [x] **7.3** Read tools run directly. Write tools go: validate, `interrupt()` for confirmation, execute once. No side effects before the interrupt. Handle one write action at a time.
+- [x] **7.4** Missing details: interrupt with a form instead of asking one question at a time. Example response:
   `{"ui": {"type": "form", "action": "apply_leave", "fields": [leave_type, start_date, end_date, reason], "prefill": {...}}}`
-- [ ] **7.5** `components/ActionForm.jsx`: render the fields (select, date, text), prefill what the user already said, Submit and Cancel.
-- [ ] **7.6** `api/chat.py`: `POST /chat/form` resumes the graph with the values. Validate on the server, then show `ConfirmCard`.
-- [ ] **7.7** A new chat message while a form is open cancels that form.
+- [x] **7.5** `components/ActionForm.jsx`: render the fields (select, date, text), prefill what the user already said, Submit and Cancel.
+- [x] **7.6** `api/chat.py`: `POST /chat/form` resumes the graph with the values. Validate on the server, then show `ConfirmCard`.
+- [x] **7.7** A new chat message while a form is open cancels that form.
 
 **Done when:** "apply leave for me" opens a form, submitting shows a confirmation, Confirm creates exactly one request, and Cancel creates none.
 

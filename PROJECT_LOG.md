@@ -934,3 +934,34 @@ Entry format:
 - Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
 - Result: `test_date_rules_and_reason_validation` passed (`15 passed`).
 - Next: phase 7 (step 7.1)
+
+
+### 2026-12-12 20:24 | step 7.1 | START
+- Who: Antigravity
+- Work: Add cancel_leave and create_hr_ticket helpers to backend/app/tools/hr_api.py and create tool definitions in backend/app/agent/tools.py (get_leave_balance, list_my_requests, search_policy, apply_leave, cancel_leave, create_hr_ticket).
+- Commands run: pending
+- Result: pending
+- Next: verify tool schemas and direct read/write helpers
+
+
+### 2026-12-12 20:30 | step 7.1 | DONE
+- Who: Antigravity
+- Work: Added cancel_leave and create_hr_ticket in backend/app/tools/hr_api.py and built 6 bound tools in backend/app/agent/tools.py without exposing user_id/role in schemas.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -c "... build_employee_tools + tool_schemas_exclude_identity + cancel_leave ..."; Pop-Location`
+- Result: `Step 7.1 tools verified` (all 6 tools present, identity excluded from schemas, ownership enforced).
+- Next: steps 7.2-7.6
+
+### 2026-12-12 20:30 | step 7.2-7.4 | START
+- Who: Antigravity
+- Work: Replace fixed intent routing with bounded tool-calling loop (max 6 tool calls/turn), direct read tools, form interrupt on missing/invalid write args, and confirm interrupt before write execution in state.py, nodes.py, and graph.py.
+- Commands run: pending
+- Result: pending
+- Next: steps 7.5-7.7 (ActionForm.jsx, POST /chat/form, cancel form on new chat)
+
+
+### 2026-12-12 20:39 | step 7.2-7.7 | DONE
+- Who: Antigravity
+- Work: Replaced fixed intent routing with bounded tool-calling loop (max 6 tool calls/turn), direct read tools, interactive form interrupt (`collect_form`), `ActionForm.jsx`, `POST /api/chat/form`, form-cancel on new chat message, and `ConfirmCard` execution (`confirm_write` -> `execute_write`).
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`, `npm --prefix frontend run build`, `backend\.venv\Scripts\python.exe .../scratch/test_phase7_live_groq.py`
+- Result: `17 passed in 38.43s`; Vite build passed (37 modules); live Groq `openai/gpt-oss-120b` completed policy lookup with sources, prefilled `apply_leave` form, form validation, ConfirmCard, leave submission, and balance check.
+- Next: phase 8 (step 8.1)

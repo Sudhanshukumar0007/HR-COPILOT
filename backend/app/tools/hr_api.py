@@ -265,3 +265,58 @@ def create_escalation(
             db=session,
         )
         return {**_serialize_request(req), "duplicate": False}
+
+
+def list_my_requests(user_id: int, db: Session | None = None) -> list[dict]:
+    """Return all leave/ticket requests belonging to the authenticated user."""
+    return get_leave_balance(user_id=user_id, db=db)["requests"]
+
+
+def cancel_leave(
+    user_id: int,
+    request_id: int,
+    db: Session | None = None,
+) -> dict:
+    """Cancel a pending leave request owned by the authenticated user."""
+    with _session_scope(db) as session:
+        req = session.get(LeaveRequest, request_id)
+        if req is None or req.user_id != user_id:
+            raise ValueError(f"Leave request #{request_id} not found for your account.")
+        if req.status != "pending":
+            raise ValueError(
+                f"Only pending leave requests can be cancelled (request #{request_id} is {req.status})."
+            )
+        req.status = "cancelled"
+        session.commit()
+        session.refresh(req)
+        log_event(
+            user_id=user_id,
+            action="leave_cancelled",
+            detail=f"request_id={req.id} type={req.leave_type}",
+            db=session,
+        )
+        return _serialize_request(req)
+
+
+def create_hr_ticket(
+    user_id: int,
+    subject: str,
+    description: str,
+    idempotency_key: str | None = None,
+    db: Session | None = None,
+) -> dict:
+    """Create an HR Operations support ticket / escalation for the authenticated user."""
+    clean_subject = " ".join((subject or "").split())[:80]
+    clean_desc = " ".join((description or "").split())[:150]
+    if len(clean_subject) < 3 or len(clean_desc) < 10:
+        raise ValueError(
+            "Ticket subject (>=3 chars) and description (>=10 chars) are required."
+        )
+    reason = f"[{clean_subject}] {clean_desc}"
+    return create_escalation(
+        user_id=user_id,
+        reason=reason,
+        leave_type="ticket",
+        idempotency_key=idempotency_key,
+        db=db,
+    )

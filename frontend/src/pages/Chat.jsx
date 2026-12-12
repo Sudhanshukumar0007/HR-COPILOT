@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { confirmAction, sendMessage } from "../api/client";
+import { confirmAction, sendMessage, submitForm } from "../api/client";
+import ActionForm from "../components/ActionForm";
 import ConfirmCard from "../components/ConfirmCard";
 import MessageBubble from "../components/MessageBubble";
 
@@ -21,6 +22,7 @@ export default function Chat({ user, onOpenManager }) {
     },
   ]);
   const [pendingAction, setPendingAction] = useState(null);
+  const [activeUi, setActiveUi] = useState(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -31,6 +33,8 @@ export default function Chat({ user, onOpenManager }) {
     if (!trimmed || loading || pendingAction) return;
 
     setError("");
+    // Sending a new chat message while a form is open cancels the form (Step 7.7).
+    setActiveUi(null);
     const userMsg = { id: `u-${Date.now()}`, role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
@@ -48,8 +52,59 @@ export default function Chat({ user, onOpenManager }) {
         },
       ]);
       setPendingAction(response.pending_action || null);
+      setActiveUi(response.ui || null);
     } catch (err) {
       setError(err.message || "Failed to get response");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleFormSubmit(values) {
+    if (loading || !activeUi) return;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await submitForm(threadId, activeUi.action, values, false);
+      setActiveUi(response.ui || null);
+      setPendingAction(response.pending_action || null);
+      if (!response.ui) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `f-${Date.now()}`,
+            role: "assistant",
+            content: response.answer,
+            sources: response.sources || [],
+          },
+        ]);
+      }
+    } catch (err) {
+      setError(err.message || "Failed to submit form");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleFormCancel() {
+    if (loading || !activeUi) return;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await submitForm(threadId, activeUi.action, {}, true);
+      setActiveUi(null);
+      setPendingAction(null);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `fc-${Date.now()}`,
+          role: "assistant",
+          content: response.answer,
+          sources: [],
+        },
+      ]);
+    } catch (err) {
+      setError(err.message || "Failed to cancel form");
     } finally {
       setLoading(false);
     }
@@ -62,6 +117,7 @@ export default function Chat({ user, onOpenManager }) {
     try {
       const response = await confirmAction(threadId, approved);
       setPendingAction(response.pending_action || null);
+      setActiveUi(response.ui || null);
       setMessages((prev) => [
         ...prev,
         {
@@ -81,6 +137,7 @@ export default function Chat({ user, onOpenManager }) {
   function handleReset() {
     setThreadId(newThreadId());
     setPendingAction(null);
+    setActiveUi(null);
     setError("");
     setMessages([
       {
@@ -115,6 +172,14 @@ export default function Chat({ user, onOpenManager }) {
         {messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} />
         ))}
+        {activeUi?.type === "form" ? (
+          <ActionForm
+            ui={activeUi}
+            disabled={loading}
+            onSubmit={handleFormSubmit}
+            onCancel={handleFormCancel}
+          />
+        ) : null}
         {pendingAction ? (
           <ConfirmCard
             action={pendingAction}
@@ -140,6 +205,8 @@ export default function Chat({ user, onOpenManager }) {
           placeholder={
             pendingAction
               ? "Please Confirm or Cancel the pending request above..."
+              : activeUi
+              ? "Complete the form above, or type a new message to cancel it..."
               : "Ask about casual leave, remote work, or request leave..."
           }
           disabled={loading || Boolean(pendingAction)}
