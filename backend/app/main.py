@@ -19,12 +19,17 @@ async def lifespan(_: FastAPI):
 
 
 settings = get_settings()
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.frontend_origin.split(",")
+    if origin.strip()
+]
 
 app = FastAPI(title="Enterprise HR Copilot", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_origin],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
