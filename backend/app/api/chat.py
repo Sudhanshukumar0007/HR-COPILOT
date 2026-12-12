@@ -53,6 +53,7 @@ def chat(
         sources=result["sources"],
         pending_action=result["pending_action"],
         ui=result.get("ui"),
+        trace=result.get("trace", []),
     )
 
 
@@ -88,6 +89,7 @@ def chat_form(
         sources=result["sources"],
         pending_action=result["pending_action"],
         ui=result.get("ui"),
+        trace=result.get("trace", []),
     )
 
 
@@ -122,4 +124,5 @@ def chat_confirm(
         sources=result["sources"],
         pending_action=result["pending_action"],
         ui=result.get("ui"),
+        trace=result.get("trace", []),
     )

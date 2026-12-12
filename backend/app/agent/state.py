@@ -15,5 +15,6 @@ class AgentState(TypedDict, total=False):
     pending_action: dict[str, Any] | None
     pending_write: dict[str, Any] | None
     ui: dict[str, Any] | None
+    trace: list[str]
     confirmed: bool | None
     answer: str

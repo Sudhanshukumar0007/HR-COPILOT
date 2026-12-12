@@ -242,6 +242,7 @@ export default function ManagerDashboard({ currentUser, onOpenChat }) {
                   <th>Days</th>
                   <th>Reason</th>
                   <th>Status</th>
+                  <th>Review assistant</th>
                   <th>Remark</th>
                   <th>Action</th>
                 </tr>
@@ -261,6 +262,14 @@ export default function ManagerDashboard({ currentUser, onOpenChat }) {
                       <td>{req.days}</td>
                       <td>{req.reason || "—"}</td>
                       <td>{req.status}</td>
+                      <td>
+                        <div className="review-panel">
+                          <strong>Review assistant</strong>
+                          <span>Balance: {req.employee_balance ?? "unknown"} day(s)</span>
+                          <span>{req.team_overlap?.length ? `Team overlap: ${req.team_overlap.join(", ")}` : "No team overlap found"}</span>
+                          <span>{req.suggestion || "No suggestion"}</span>
+                        </div>
+                      </td>
                       <td>
                         <input
                           type="text"

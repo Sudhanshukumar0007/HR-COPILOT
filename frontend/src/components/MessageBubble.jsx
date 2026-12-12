@@ -9,6 +9,14 @@ export default function MessageBubble({ message }) {
         <div className="message-meta">{isUser ? "You" : "HR Copilot"}</div>
         <div className="message-text">{message.content}</div>
         {!isUser && <SourceList sources={message.sources} />}
+        {!isUser && message.trace?.length ? (
+          <details className="activity-trace">
+            <summary>Activity trace</summary>
+            <ul>
+              {message.trace.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}
+            </ul>
+          </details>
+        ) : null}
       </div>
     </div>
   );

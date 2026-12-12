@@ -212,12 +212,14 @@ def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
                 "sources": [],
                 "pending_action": None,
                 "ui": intr,
+                "trace": result.get("trace", []),
             }
         return {
             "answer": _format_confirm_prompt(intr),
             "sources": [],
             "pending_action": intr,
             "ui": None,
+            "trace": result.get("trace", []),
         }
 
     return {
@@ -225,6 +227,7 @@ def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
         "sources": result.get("sources", []),
         "pending_action": None,
         "ui": None,
+        "trace": result.get("trace", []),
     }
 
 
@@ -253,6 +256,7 @@ def run_chat_turn(
                 "sources": [],
                 "pending_action": active_intr,
                 "ui": None,
+                "trace": [],
             }
 
     result = target_graph.invoke(
@@ -266,6 +270,7 @@ def run_chat_turn(
             "pending_write": None,
             "ui": None,
             "confirmed": None,
+            "trace": [],
         },
         config=config,
     )
@@ -293,6 +298,7 @@ def submit_chat_form(
             "sources": [],
             "pending_action": None,
             "ui": None,
+            "trace": [],
         }
 
     result = target_graph.invoke(
@@ -322,6 +328,7 @@ def confirm_chat_action(
             "sources": [],
             "pending_action": None,
             "ui": None,
+            "trace": [],
         }
 
     result = target_graph.invoke(

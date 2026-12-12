@@ -73,6 +73,83 @@ def calculate_leave_days(start_date: str, end_date: str) -> int:
     return working_days
 
 
+def list_holidays_in_range(start_date: str, end_date: str) -> list[dict[str, str]]:
+    """Return company holidays falling within [start_date, end_date]."""
+    start = date.fromisoformat(start_date)
+    end = date.fromisoformat(end_date)
+    found: list[dict[str, str]] = []
+    cursor = start
+    while cursor <= end:
+        iso = cursor.isoformat()
+        if iso in HOLIDAYS:
+            found.append({"date": iso, "name": HOLIDAYS[iso]})
+        cursor += timedelta(days=1)
+    return found
+
+
+def find_overlapping_requests(
+    user_id: int,
+    start_date: str,
+    end_date: str,
+    db: Session | None = None,
+) -> list[dict]:
+    """Return active (pending/approved) leave requests for user_id overlapping [start_date, end_date]."""
+    with _session_scope(db) as session:
+        rows = (
+            session.query(LeaveRequest)
+            .filter(
+                LeaveRequest.user_id == user_id,
+                LeaveRequest.status.in_(["pending", "approved"]),
+                LeaveRequest.start_date <= end_date,
+                LeaveRequest.end_date >= start_date,
+            )
+            .order_by(LeaveRequest.id.asc())
+            .all()
+        )
+        return [_serialize_request(r) for r in rows]
+
+
+def plan_leave_request(
+    user_id: int,
+    leave_type: str,
+    start_date: str,
+    end_date: str,
+    days: int,
+    balance: int,
+    db: Session | None = None,
+) -> dict:
+    """Return non-binding planning warnings before a leave request is confirmed."""
+    holidays = list_holidays_in_range(start_date, end_date)
+    overlaps = find_overlapping_requests(user_id, start_date, end_date, db=db)
+    suggestions: list[str] = []
+    if days > balance:
+        suggestions.append(f"Choose at most {balance} working day(s), or ask HR Operations about an exception.")
+    if overlaps:
+        suggestions.append("Choose dates that do not overlap your pending or approved leave requests.")
+    if holidays:
+        names = ", ".join(f"{item['date']} ({item['name']})" for item in holidays)
+        suggestions.append(f"Company holidays in this range are excluded from the day count: {names}.")
+    return {
+        "balance": balance,
+        "holidays": holidays,
+        "overlapping_requests": overlaps,
+        "suggestions": suggestions,
+    }
+
+
+def next_valid_start_date(
+    leave_type: str,
+    min_after: date,
+) -> date:
+    """Find the next working date at or after min_after satisfying notice and calendar rules."""
+    cursor = min_after
+    for _ in range(60):
+        if cursor.weekday() < 5 and cursor.isoformat() not in HOLIDAYS:
+            return cursor
+        cursor += timedelta(days=1)
+    return min_after
+
+
 def validate_leave_dates(
     leave_type: str,
     start_date: str,
@@ -329,7 +406,7 @@ def _require_manager_role(actor_role: str) -> None:
 
 
 def list_pending_requests(actor_role: str, db: Session | None = None) -> list[dict]:
-    """List all pending leave requests (manager only)."""
+    """List all pending leave requests with non-binding balance, overlap, and review suggestions (manager only)."""
     _require_manager_role(actor_role)
     with _session_scope(db) as session:
         rows = (
@@ -339,22 +416,66 @@ def list_pending_requests(actor_role: str, db: Session | None = None) -> list[di
             .order_by(LeaveRequest.id.asc())
             .all()
         )
-        return [
-            {
-                "id": req.id,
-                "employee_username": user.username,
-                "employee_name": user.full_name or user.username,
-                "leave_type": req.leave_type,
-                "start_date": req.start_date,
-                "end_date": req.end_date,
-                "days": req.days,
-                "status": req.status,
-                "reason": req.reason,
-                "manager_remark": req.manager_remark,
-                "created_at": req.created_at,
-            }
-            for req, user in rows
-        ]
+        results: list[dict] = []
+        for req, user in rows:
+            bal_row = (
+                session.query(LeaveBalance)
+                .filter(
+                    LeaveBalance.user_id == req.user_id,
+                    LeaveBalance.leave_type == req.leave_type,
+                )
+                .first()
+            )
+            emp_balance = bal_row.balance_days if bal_row is not None else 0
+
+            overlap_rows = (
+                session.query(LeaveRequest, User)
+                .join(User, LeaveRequest.user_id == User.id)
+                .filter(
+                    LeaveRequest.id != req.id,
+                    LeaveRequest.user_id != req.user_id,
+                    LeaveRequest.status.in_(["approved", "pending"]),
+                    LeaveRequest.start_date <= req.end_date,
+                    LeaveRequest.end_date >= req.start_date,
+                )
+                .all()
+            )
+            overlaps = sorted({u.username for _, u in overlap_rows})
+
+            if req.days > emp_balance:
+                suggestion = (
+                    f"Caution: requested {req.days}d exceeds {user.username}'s "
+                    f"{req.leave_type} balance ({emp_balance}d)."
+                )
+            elif overlaps:
+                suggestion = (
+                    f"Check coverage: overlaps with {', '.join(overlaps)} "
+                    f"(verify 60% team coverage guideline)."
+                )
+            else:
+                suggestion = (
+                    f"Looks good: sufficient balance ({emp_balance}d) and no team leave overlap."
+                )
+
+            results.append(
+                {
+                    "id": req.id,
+                    "employee_username": user.username,
+                    "employee_name": user.full_name or user.username,
+                    "leave_type": req.leave_type,
+                    "start_date": req.start_date,
+                    "end_date": req.end_date,
+                    "days": req.days,
+                    "status": req.status,
+                    "reason": req.reason,
+                    "manager_remark": req.manager_remark,
+                    "employee_balance": emp_balance,
+                    "team_overlap": overlaps,
+                    "suggestion": suggestion,
+                    "created_at": req.created_at,
+                }
+            )
+        return results
 
 
 def decide_leave_request(

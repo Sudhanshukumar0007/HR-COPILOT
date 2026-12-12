@@ -1,6 +1,6 @@
 # Enterprise HR Copilot
 
-An agentic RAG assistant for HR policy Q&A and an explicitly confirmed leave request & manager approval workflow, built with React (Vite), FastAPI, LangChain, LangGraph, ChromaDB, Sentence Transformers, SQLite, and Groq.
+An enterprise HR Copilot that combines role-filtered, evidence-grounded RAG with a Groq-powered tool-calling agent. It answers HR policy questions with sources, collects leave details through secure forms, plans around balances/overlaps/holidays, requires confirmation before writes, supports manager approvals and employee administration, records audit events, and notifies employees about decisions.
 
 ## Architecture
 
@@ -20,6 +20,10 @@ Key design guarantees:
 - **Explicit human-in-the-loop confirmation**: Leave submissions pause at LangGraph `interrupt()` and require explicit `POST /api/chat/confirm` approval. Idempotency keys prevent duplicate submissions.
 - **Server-derived identity**: `user_id` and `role` come exclusively from the verified JWT and database, never from the LLM or request body. Conversation threads are bound to their owner.
 - **Audit trail**: Logins, chat turns, confirmations, submissions, escalations, and manager decisions are recorded in `audit_logs` with secret/token redaction.
+- **Agent workflow**: Interactive forms collect missing leave details, planning checks report balance/overlap/holiday guidance, and a bounded tool loop executes reads and confirmed writes.
+
+- **Manager controls**: Managers can review requests with non-binding balance/overlap suggestions and manage employee accounts and leave balances.
+- **Notifications**: Employees see approved or rejected leave decisions, including manager remarks, on their next login.
 
 ## Setup
 
@@ -90,6 +94,8 @@ Latest measured evaluation results (`all-MiniLM-L6-v2`, cosine similarity):
 ## Demo Walkthrough
 
 See [docs/DEMO.md](docs/DEMO.md) for the step-by-step live demo script.
+
+See [audit.md](audit.md) for the latest project audit and follow-up recommendations.
 
 ## Limitations (Prototype)
 - Uses a mock SQLite HR database and made-up sample policy documents (`data/policies/`).

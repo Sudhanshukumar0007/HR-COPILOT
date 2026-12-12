@@ -79,6 +79,7 @@ class LeaveRequest(Base):
     idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
 
     user: Mapped["User"] = relationship(

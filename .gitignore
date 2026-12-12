@@ -7,3 +7,10 @@ chroma_db/
 *.db-wal
 __pycache__/
 dist/
+
+# Local audit and agent working records
+audit.md
+GUIDE.md
+PROJECT_LOG.md
+ADDONS_AND_FIXES.md
+AGENTS.md

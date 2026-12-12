@@ -49,6 +49,7 @@ export default function Chat({ user, onOpenManager }) {
           role: "assistant",
           content: response.answer,
           sources: response.sources || [],
+          trace: response.trace || [],
         },
       ]);
       setPendingAction(response.pending_action || null);
@@ -102,6 +103,7 @@ export default function Chat({ user, onOpenManager }) {
             role: "assistant",
             content: response.answer,
             sources: response.sources || [],
+            trace: response.trace || [],
           },
         ]);
       }
@@ -151,6 +153,7 @@ export default function Chat({ user, onOpenManager }) {
           role: "assistant",
           content: response.answer,
           sources: response.sources || [],
+          trace: response.trace || [],
         },
       ]);
     } catch (err) {

@@ -19,6 +19,7 @@ class ChatResponse(BaseModel):
     sources: list[SourceItem] = Field(default_factory=list)
     pending_action: dict[str, Any] | None = None
     ui: dict[str, Any] | None = None
+    trace: list[str] = Field(default_factory=list)
 
 
 class ConfirmRequest(BaseModel):
@@ -38,12 +39,23 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1)
 
 
+class LeaveNotification(BaseModel):
+    id: int
+    leave_type: str
+    start_date: str
+    end_date: str
+    days: int
+    status: str
+    manager_remark: str = ""
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     role: str
     username: str
     full_name: str = ""
+    notifications: list[LeaveNotification] = Field(default_factory=list)
 
 
 class DecisionRequest(BaseModel):
@@ -62,6 +74,9 @@ class ManagerLeaveRequestItem(BaseModel):
     status: str
     reason: str = ""
     manager_remark: str = ""
+    employee_balance: int | None = None
+    team_overlap: list[str] = Field(default_factory=list)
+    suggestion: str = ""
     created_at: datetime | None = None
 
 

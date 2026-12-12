@@ -242,6 +242,18 @@ def _validate_apply_leave_values(
             False,
         )
 
+    planning = hr_api.plan_leave_request(
+        user_id=user_id,
+        leave_type=leave_type,
+        start_date=start_date,
+        end_date=end_date,
+        days=days,
+        balance=remaining,
+        db=db,
+    )
+    if planning["overlapping_requests"]:
+        return None, "This range overlaps one of your pending or approved leave requests. " + " ".join(planning["suggestions"]), False
+
     return (
         {
             "leave_type": leave_type,
@@ -250,6 +262,7 @@ def _validate_apply_leave_values(
             "days": days,
             "remaining_balance": remaining,
             "reason": clean_reason,
+            "planning": planning,
         },
         None,
         False,
@@ -272,6 +285,7 @@ def agent_node(
         db=active_db,
         store=store,
     )
+    trace = list(state.get("trace") or []) + ["Agent selected tools for the request"]
 
     cal = _calendar_reference()
     manager_instructions = (
@@ -308,11 +322,12 @@ def agent_node(
         return {
             "messages": [AIMessage(content=text)],
             "answer": text,
+            "trace": trace + ["Tool-call limit reached"],
         }
 
     ai_msg = model.bind_tools(tools).invoke(msgs)
     if getattr(ai_msg, "tool_calls", None):
-        return {"messages": [ai_msg]}
+        return {"messages": [ai_msg], "trace": trace + [f"Requested {len(ai_msg.tool_calls)} tool call(s)"]}
 
     text = _extract_text(ai_msg.content)
     sources = list(state.get("sources") or [])
@@ -322,6 +337,7 @@ def agent_node(
         "messages": [ai_msg],
         "answer": text,
         "sources": sources,
+        "trace": trace + ["Generated the response"],
     }
 
 
@@ -347,6 +363,7 @@ def tools_node(
     tool_calls = list(getattr(last_msg, "tool_calls", []) or [])
 
     calls_used = int(state.get("tool_calls_count", 0))
+    trace = list(state.get("trace") or []) + [f"Executed {len(tool_calls)} tool call(s)"]
     sources = list(state.get("sources") or [])
     seen_sources = {(s["source"], s["section"]) for s in sources}
 
@@ -733,6 +750,7 @@ def tools_node(
         "pending_write": pending_write,
         "pending_action": pending_action,
         "ui": ui_payload,
+        "trace": trace,
     }
 
 
@@ -751,6 +769,7 @@ def collect_form(
             "pending_action": None,
             "answer": cancel_msg,
             "messages": [AIMessage(content=cancel_msg)],
+            "trace": list(state.get("trace") or []) + ["Form cancelled before submission"],
         }
 
     values = form_response.get("values") or {}
@@ -777,6 +796,7 @@ def collect_form(
             return {
                 "ui": None,
                 "pending_action": ticket_action,
+                "trace": list(state.get("trace") or []) + ["Planning escalated the leave request to HR Operations"],
                 "pending_write": {
                     "action": "create_hr_ticket",
                     "needs_form": False,
@@ -790,6 +810,7 @@ def collect_form(
                 "ui": _build_apply_leave_form(prefill=values, error=err_msg),
                 "pending_write": {"action": "apply_leave", "needs_form": True},
                 "pending_action": None,
+                "trace": list(state.get("trace") or []) + ["Validated the form and found issues to correct"],
             }
 
         idem_key = f"leave-{user_id}-{uuid.uuid4().hex[:12]}"
@@ -803,6 +824,7 @@ def collect_form(
                 "idempotency_key": idem_key,
                 "data": validated,
             },
+            "trace": list(state.get("trace") or []) + ["Validated leave details and prepared confirmation"],
         }
 
     if action == "create_hr_ticket":
@@ -849,7 +871,7 @@ def confirm_write(state: AgentState) -> dict[str, Any]:
     approved = bool(decision.get("approved")) if isinstance(decision, dict) else bool(decision)
 
     if approved:
-        return {"confirmed": True}
+        return {"confirmed": True, "trace": list(state.get("trace") or []) + ["User confirmed the write action"]}
 
     cancel_msg = "Action cancelled. Nothing was submitted."
     return {
@@ -859,6 +881,7 @@ def confirm_write(state: AgentState) -> dict[str, Any]:
         "ui": None,
         "answer": cancel_msg,
         "messages": [AIMessage(content=cancel_msg)],
+        "trace": list(state.get("trace") or []) + ["User cancelled the write action"],
     }
 
 
@@ -942,4 +965,5 @@ def execute_write(
         "answer": msg,
         "sources": [],
         "messages": [AIMessage(content=msg)],
+        "trace": list(state.get("trace") or []) + ["Executed the confirmed write action"],
     }

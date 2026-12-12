@@ -70,7 +70,19 @@ export default function App() {
       ) : auth.role === "manager" && view === "manager" ? (
         <ManagerDashboard currentUser={auth} onOpenChat={() => setView("chat")} />
       ) : (
-        <Chat user={auth} onOpenManager={() => setView("manager")} />
+        <>
+          {auth.notifications?.length ? (
+            <div className="notification-banner">
+              {auth.notifications.map((item) => (
+                <div key={item.id}>
+                  Leave request #{item.id} ({item.leave_type}, {item.start_date} to {item.end_date}) was {item.status}.
+                  {item.manager_remark ? ` Manager remark: ${item.manager_remark}` : ""}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <Chat user={auth} onOpenManager={() => setView("manager")} />
+        </>
       )}
     </div>
   );
