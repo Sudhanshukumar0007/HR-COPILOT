@@ -1,4 +1,5 @@
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -19,6 +20,11 @@ class ChatResponse(BaseModel):
     pending_action: dict[str, Any] | None = None
 
 
+class ConfirmRequest(BaseModel):
+    thread_id: str = Field(..., min_length=1)
+    approved: bool
+
+
 class LoginRequest(BaseModel):
     username: str = Field(..., min_length=1)
     password: str = Field(..., min_length=1)
@@ -30,3 +36,20 @@ class TokenResponse(BaseModel):
     role: str
     username: str
     full_name: str = ""
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "reject"]
+
+
+class ManagerLeaveRequestItem(BaseModel):
+    id: int
+    employee_username: str
+    employee_name: str
+    leave_type: str
+    start_date: str
+    end_date: str
+    days: int
+    status: str
+    reason: str = ""
+    created_at: datetime | None = None

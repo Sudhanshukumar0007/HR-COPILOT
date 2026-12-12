@@ -71,3 +71,21 @@ export function sendMessage(message, threadId) {
     body: JSON.stringify({ message, thread_id: threadId }),
   });
 }
+
+export function confirmAction(threadId, approved) {
+  return request("/chat/confirm", {
+    method: "POST",
+    body: JSON.stringify({ thread_id: threadId, approved }),
+  });
+}
+
+export function getPending() {
+  return request("/manager/requests");
+}
+
+export function decide(requestId, decision) {
+  return request(`/manager/requests/${requestId}/decision`, {
+    method: "POST",
+    body: JSON.stringify({ decision }),
+  });
+}

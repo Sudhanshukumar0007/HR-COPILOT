@@ -94,6 +94,14 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
 
 
+class ChatThread(Base):
+    __tablename__ = "chat_threads"
+
+    thread_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
+
+
 settings = get_settings()
 database_url = _resolve_database_url(settings.database_url)
 connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}

@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 import { getStoredAuth, health, saveStoredAuth } from "./api/client";
 import Chat from "./pages/Chat";
 import Login from "./pages/Login";
+import ManagerDashboard from "./pages/ManagerDashboard";
 
 export default function App() {
   const [status, setStatus] = useState("checking");
   const [auth, setAuth] = useState(() => getStoredAuth());
+  const [view, setView] = useState(() =>
+    getStoredAuth()?.role === "manager" ? "manager" : "chat"
+  );
 
   useEffect(() => {
     let active = true;
@@ -28,11 +32,13 @@ export default function App() {
   function handleLogin(data) {
     saveStoredAuth(data);
     setAuth(data);
+    setView(data?.role === "manager" ? "manager" : "chat");
   }
 
   function handleLogout() {
     saveStoredAuth(null);
     setAuth(null);
+    setView("chat");
   }
 
   return (
@@ -59,7 +65,13 @@ export default function App() {
         </div>
       </header>
 
-      {auth ? <Chat user={auth} /> : <Login onLogin={handleLogin} />}
+      {!auth ? (
+        <Login onLogin={handleLogin} />
+      ) : auth.role === "manager" && view === "manager" ? (
+        <ManagerDashboard onOpenChat={() => setView("chat")} />
+      ) : (
+        <Chat user={auth} onOpenManager={() => setView("manager")} />
+      )}
     </div>
   );
 }

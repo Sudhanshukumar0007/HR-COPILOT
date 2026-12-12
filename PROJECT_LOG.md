@@ -570,3 +570,127 @@ Entry format:
 - Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.ingest; .\.venv\Scripts\python.exe -c "... TestClient 401, role filter, audit checks ..."; Pop-Location`, `npm --prefix frontend run build`
 - Result: Total vectors 11; unauthenticated /api/chat returned 401; employee excluded from manager_guidelines.md while manager retrieved it; audit rows recorded. Live Chat UI + Bedrock verification pending backend/.env update.
 - Next: phase 4 (step 4.1)
+
+
+### 2026-12-12 18:04 | step 4.1 | START
+- Who: Antigravity
+- Work: Inspect backend/app/agent/__init__.py and Phase 4 TODO notes.
+- Commands run: pending
+- Result: pending
+- Next: read Phase 4 files and implement step 4.1
+
+
+### 2026-12-12 18:06 | step 4.1 | DONE
+- Who: Antigravity
+- Work: Emptied backend/app/agent/__init__.py as package marker.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -c "import app.agent ..."; Pop-Location`
+- Result: Package import verified.
+- Next: step 4.2
+
+### 2026-12-12 18:06 | step 4.2 | DONE
+- Who: Antigravity
+- Work: Implemented AgentState TypedDict in backend/app/agent/state.py.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -c "import app.agent; from app.agent.state import AgentState ..."; Pop-Location`
+- Result: Verified all AgentState fields.
+- Next: step 4.3
+
+### 2026-12-12 18:06 | step 4.3 | START
+- Who: Antigravity
+- Work: Implement get_leave_balance, submit_leave (with idempotency key), and create_escalation in backend/app/tools/hr_api.py.
+- Commands run: pending
+- Result: pending
+- Next: verify mock HR API functions including idempotent double-submit
+
+
+### 2026-12-12 18:08 | step 4.3 | DONE
+- Who: Antigravity
+- Work: Implemented get_leave_balance, submit_leave (with idempotency key), and create_escalation in backend/app/tools/hr_api.py using server-side user_id.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -c "... test hr_api in memory ..."; Pop-Location`
+- Result: Verified balance lookup, inclusive day calculation, idempotent double-submit (`duplicate=True`), and escalation creation.
+- Next: steps 4.4 and 4.5
+
+### 2026-12-12 18:08 | step 4.4 | START
+- Who: Antigravity
+- Work: Implement LangGraph nodes (classify_intent, policy_answer, collect_leave_details, check_balance, confirm with interrupt(), submit, escalate) in backend/app/agent/nodes.py.
+- Commands run: pending
+- Result: pending
+- Next: step 4.5
+
+### 2026-12-12 18:08 | step 4.5 | START
+- Who: Antigravity
+- Work: Implement LangGraph StateGraph with SQLite checkpointer and thread ownership validation in backend/app/agent/graph.py.
+- Commands run: pending
+- Result: pending
+- Next: verify full multi-turn, interrupt/confirm, cancel, double-confirm, and thread-ownership rejection with FakeLLM
+
+
+### 2026-12-12 18:15 | step 4.4 | DONE
+- Who: Antigravity
+- Work: Implemented classify_intent, policy_answer, other_answer, balance_answer, collect_leave_details, check_balance, confirm (with interrupt()), submit, and escalate in backend/app/agent/nodes.py.
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/test_graph_smoke.py`
+- Result: Verified multi-turn clarification, interrupt pause before submit, cancel, submit, balance+request status reporting, and >10d escalation.
+- Next: step 4.6
+
+### 2026-12-12 18:15 | step 4.5 | DONE
+- Who: Antigravity
+- Work: Implemented StateGraph with SQLite checkpointer and ChatThread ownership enforcement in backend/app/agent/graph.py (and ChatThread model in db.py).
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/test_graph_smoke.py`
+- Result: `ALL AGENT GRAPH CHECKS PASSED` (verified double-confirm idempotency and ThreadAccessError for cross-user thread access).
+- Next: steps 4.6-4.9
+
+### 2026-12-12 18:15 | step 4.6 | START
+- Who: Antigravity
+- Work: Implement ConfirmCard component in frontend/src/components/ConfirmCard.jsx.
+- Commands run: pending
+- Result: pending
+- Next: step 4.7
+
+### 2026-12-12 18:15 | step 4.7 | START
+- Who: Antigravity
+- Work: Implement manager-only API endpoints (require_manager 403, GET /manager/requests, POST /manager/requests/{id}/decision with 409 check, transactional balance deduction, and audit) in backend/app/api/manager.py.
+- Commands run: pending
+- Result: pending
+- Next: step 4.8
+
+### 2026-12-12 18:15 | step 4.8 | START
+- Who: Antigravity
+- Work: Implement ManagerDashboard page in frontend/src/pages/ManagerDashboard.jsx.
+- Commands run: pending
+- Result: pending
+- Next: step 4.9
+
+### 2026-12-12 18:15 | step 4.9 | START
+- Who: Antigravity
+- Work: Wire graph + /chat/confirm in chat.py, schemas, client.js, Chat.jsx, App.jsx, and mount manager router in main.py.
+- Commands run: pending
+- Result: pending
+- Next: run end-to-end Phase 4 backend + frontend build verification
+
+
+### 2026-12-12 18:22 | step 4.6 | DONE
+- Who: Antigravity
+- Work: Implemented ConfirmCard component in frontend/src/components/ConfirmCard.jsx showing leave type, dates, days, remaining balance, and single-click Confirm/Cancel buttons.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle (36 modules).
+- Next: step 4.7
+
+### 2026-12-12 18:22 | step 4.7 | DONE
+- Who: Antigravity
+- Work: Implemented require_manager (403), GET /manager/requests, and transactional POST /manager/requests/{id}/decision (409 on non-pending, single-tx balance deduction + audit) in backend/app/api/manager.py.
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/test_phase4_api.py`
+- Result: `PHASE 4 API FLOW PASSED` (403 for employee, 200 approve deducts balance once, 409 on second decision, audit logged).
+- Next: step 4.8
+
+### 2026-12-12 18:22 | step 4.8 | DONE
+- Who: Antigravity
+- Work: Implemented ManagerDashboard in frontend/src/pages/ManagerDashboard.jsx with pending requests table, Approve/Reject actions disabled while saving, list refresh, empty state, and Open Chat button.
+- Commands run: `npm --prefix frontend run build`
+- Result: Built cleanly in Vite bundle (36 modules).
+- Next: step 4.9
+
+### 2026-12-12 18:22 | step 4.9 | DONE
+- Who: Antigravity
+- Work: Wired LangGraph run_chat_turn + /chat/confirm in chat.py, updated schemas.py, client.js, Chat.jsx, App.jsx, mounted manager_router in main.py, and passed FastAPI db session via LangGraph RunnableConfig.
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/test_phase4_api.py`, `npm --prefix frontend run build`, `Remove-Item backend\hr.db; python -m scripts.seed`
+- Result: Full Phase 4 API flow and Vite production build verified cleanly; local hr.db reset and seeded. Live Bedrock + browser UI pass pending backend/.env update.
+- Next: phase 5 (step 5.1)

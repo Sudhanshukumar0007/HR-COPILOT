@@ -104,23 +104,23 @@ Then log the result and commit: `phase 3: security and chat ui`
 
 **Goal:** LangGraph agent that answers, asks follow-ups, runs the leave workflow or escalates.
 
-- [ ] **4.1** `backend/app/agent/__init__.py`: Keep empty
-- [ ] **4.2** `backend/app/agent/state.py`: TypedDict: messages, user_id, role, intent, leave_type, start_date, end_date, sources, pending_action
-- [ ] **4.3** `backend/app/tools/hr_api.py`: Mock HR API over the DB: get_leave_balance, submit_leave (idempotency key), create_escalation; user_id comes from the logged-in user, never from LLM output
-- [ ] **4.4** `backend/app/agent/nodes.py`: classify_intent (structured output: policy, leave, balance, other); policy_answer (reuse rag.chain); collect_leave_details (ask for missing fields, validate dates); balance intent also reports the status of the user's own requests; check_balance; confirm (interrupt()); submit; escalate; A node restarts on resume, so put no side effects before interrupt()
-- [ ] **4.5** `backend/app/agent/graph.py`: StateGraph with conditional edges from intent; Route: details, policy, balance, confirm, submit; Compile with a SQLite checkpointer; Check that the thread belongs to the current user
-- [ ] **4.6** `frontend/src/components/ConfirmCard.jsx`: Show leave type, dates, days, remaining balance; Confirm and Cancel buttons; disable after click
-- [ ] **4.7** `backend/app/api/manager.py`: require_manager dependency: 403 for employees; GET /manager/requests lists pending requests; POST /manager/requests/{id}/decision with approve or reject; Only pending requests can be decided (409 otherwise); Deduct balance on approve, once, in one transaction; audit every decision
-- [ ] **4.8** `frontend/src/pages/ManagerDashboard.jsx`: Table: employee, leave type, dates, days, status; Approve and Reject buttons, disabled while saving; Refresh the list after a decision; empty state; Link to the chat page
-- [ ] **4.9** Update chat.py (call graph, add /chat/confirm), schemas, client.js (add getPending, decide), Chat.jsx, App.jsx (manager screen), main.py (mount manager router)
+- [x] **4.1** `backend/app/agent/__init__.py`: Keep empty
+- [x] **4.2** `backend/app/agent/state.py`: TypedDict: messages, user_id, role, intent, leave_type, start_date, end_date, sources, pending_action
+- [x] **4.3** `backend/app/tools/hr_api.py`: Mock HR API over the DB: get_leave_balance, submit_leave (idempotency key), create_escalation; user_id comes from the logged-in user, never from LLM output
+- [x] **4.4** `backend/app/agent/nodes.py`: classify_intent (structured output: policy, leave, balance, other); policy_answer (reuse rag.chain); collect_leave_details (ask for missing fields, validate dates); balance intent also reports the status of the user's own requests; check_balance; confirm (interrupt()); submit; escalate; A node restarts on resume, so put no side effects before interrupt()
+- [x] **4.5** `backend/app/agent/graph.py`: StateGraph with conditional edges from intent; Route: details, policy, balance, confirm, submit; Compile with a SQLite checkpointer; Check that the thread belongs to the current user
+- [x] **4.6** `frontend/src/components/ConfirmCard.jsx`: Show leave type, dates, days, remaining balance; Confirm and Cancel buttons; disable after click
+- [x] **4.7** `backend/app/api/manager.py`: require_manager dependency: 403 for employees; GET /manager/requests lists pending requests; POST /manager/requests/{id}/decision with approve or reject; Only pending requests can be decided (409 otherwise); Deduct balance on approve, once, in one transaction; audit every decision
+- [x] **4.8** `frontend/src/pages/ManagerDashboard.jsx`: Table: employee, leave type, dates, days, status; Approve and Reject buttons, disabled while saving; Refresh the list after a decision; empty state; Link to the chat page
+- [x] **4.9** Update chat.py (call graph, add /chat/confirm), schemas, client.js (add getPending, decide), Chat.jsx, App.jsx (manager screen), main.py (mount manager router)
 
 **Done when:**
 - [ ] Policy questions still work
 - [ ] 'I want leave' asks for missing dates
-- [ ] Nothing is submitted before Confirm is clicked
-- [ ] Cancel submits nothing; double Confirm submits once
+- [x] Nothing is submitted before Confirm is clicked
+- [x] Cancel submits nothing; double Confirm submits once
 - [ ] Manager logs in, sees the pending request and approves it
-- [ ] An employee calling a manager API gets 403
+- [x] An employee calling a manager API gets 403
 
 Then log the result and commit: `phase 4: agentic workflow`
 

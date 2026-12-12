@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { sendMessage } from "../api/client";
+import { confirmAction, sendMessage } from "../api/client";
+import ConfirmCard from "../components/ConfirmCard";
 import MessageBubble from "../components/MessageBubble";
 
 function newThreadId() {
@@ -9,7 +10,7 @@ function newThreadId() {
   return `thread-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export default function Chat({ user }) {
+export default function Chat({ user, onOpenManager }) {
   const [threadId, setThreadId] = useState(newThreadId);
   const [messages, setMessages] = useState([
     {
@@ -19,6 +20,7 @@ export default function Chat({ user }) {
       sources: [],
     },
   ]);
+  const [pendingAction, setPendingAction] = useState(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +28,7 @@ export default function Chat({ user }) {
   async function handleSubmit(event) {
     event.preventDefault();
     const trimmed = input.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || pendingAction) return;
 
     setError("");
     const userMsg = { id: `u-${Date.now()}`, role: "user", content: trimmed };
@@ -45,6 +47,7 @@ export default function Chat({ user }) {
           sources: response.sources || [],
         },
       ]);
+      setPendingAction(response.pending_action || null);
     } catch (err) {
       setError(err.message || "Failed to get response");
     } finally {
@@ -52,8 +55,32 @@ export default function Chat({ user }) {
     }
   }
 
+  async function handleDecision(approved) {
+    if (loading || !pendingAction) return;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await confirmAction(threadId, approved);
+      setPendingAction(response.pending_action || null);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `c-${Date.now()}`,
+          role: "assistant",
+          content: response.answer,
+          sources: response.sources || [],
+        },
+      ]);
+    } catch (err) {
+      setError(err.message || "Failed to process confirmation");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function handleReset() {
     setThreadId(newThreadId());
+    setPendingAction(null);
     setError("");
     setMessages([
       {
@@ -72,15 +99,30 @@ export default function Chat({ user }) {
           <h2>HR Policy &amp; Leave Assistant</h2>
           <span className="muted small">Thread: {threadId.slice(0, 8)}</span>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={handleReset} disabled={loading}>
-          New Chat
-        </button>
+        <div className="topbar-meta">
+          {user?.role === "manager" && onOpenManager ? (
+            <button type="button" className="btn btn-secondary" onClick={onOpenManager}>
+              Manager Dashboard
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-secondary" onClick={handleReset} disabled={loading}>
+            New Chat
+          </button>
+        </div>
       </div>
 
       <div className="message-list">
         {messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} />
         ))}
+        {pendingAction ? (
+          <ConfirmCard
+            action={pendingAction}
+            disabled={loading}
+            onConfirm={() => handleDecision(true)}
+            onCancel={() => handleDecision(false)}
+          />
+        ) : null}
         {loading ? (
           <div className="message-row message-row-assistant">
             <div className="message-bubble bubble-assistant muted">Thinking...</div>
@@ -95,10 +137,18 @@ export default function Chat({ user }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about casual leave, remote work, or request leave..."
-          disabled={loading}
+          placeholder={
+            pendingAction
+              ? "Please Confirm or Cancel the pending request above..."
+              : "Ask about casual leave, remote work, or request leave..."
+          }
+          disabled={loading || Boolean(pendingAction)}
         />
-        <button type="submit" className="btn btn-primary" disabled={loading || !input.trim()}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={loading || Boolean(pendingAction) || !input.trim()}
+        >
           Send
         </button>
       </form>

@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.agent.graph import ThreadAccessError, confirm_chat_action, run_chat_turn
 from app.audit import log_event
 from app.db import User, get_db
-from app.rag.chain import answer
-from app.schemas import ChatRequest, ChatResponse
+from app.schemas import ChatRequest, ChatResponse, ConfirmRequest
 from app.security import get_current_user
 
 router = APIRouter(tags=["chat"])
@@ -16,16 +18,63 @@ def chat(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ChatResponse:
-    """Answer an HR policy question using the authenticated user's role."""
-    result = answer(payload.message, role=current_user.role)
+    """Run one turn of the LangGraph HR Copilot workflow for the authenticated user."""
+    thread_id = payload.thread_id or f"thread-{current_user.id}-{uuid.uuid4().hex[:8]}"
+    try:
+        result = run_chat_turn(
+            user_id=current_user.id,
+            role=current_user.role,
+            message=payload.message,
+            thread_id=thread_id,
+            db=db,
+        )
+    except ThreadAccessError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied for this conversation thread",
+        )
+
     log_event(
         user_id=current_user.id,
-        action="chat_query",
-        detail=f"role={current_user.role} thread_id={payload.thread_id or 'none'} sources={len(result['sources'])}",
+        action="chat_turn",
+        detail=f"role={current_user.role} thread_id={thread_id} pending={bool(result['pending_action'])}",
         db=db,
     )
     return ChatResponse(
         answer=result["answer"],
         sources=result["sources"],
-        pending_action=None,
+        pending_action=result["pending_action"],
+    )
+
+
+@router.post("/chat/confirm", response_model=ChatResponse)
+def chat_confirm(
+    payload: ConfirmRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ChatResponse:
+    """Confirm or cancel a pending leave action on a conversation thread."""
+    try:
+        result = confirm_chat_action(
+            user_id=current_user.id,
+            thread_id=payload.thread_id,
+            approved=payload.approved,
+            db=db,
+        )
+    except ThreadAccessError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied for this conversation thread",
+        )
+
+    log_event(
+        user_id=current_user.id,
+        action="chat_confirm",
+        detail=f"thread_id={payload.thread_id} approved={payload.approved}",
+        db=db,
+    )
+    return ChatResponse(
+        answer=result["answer"],
+        sources=result["sources"],
+        pending_action=result["pending_action"],
     )
