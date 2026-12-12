@@ -128,18 +128,18 @@ Then log the result and commit: `phase 4: agentic workflow`
 
 **Goal:** Measured, hardened and ready to present.
 
-- [ ] **5.1** `backend/tests/test_rag.py`: Chunk metadata kept; role filter works; abstains with no evidence
-- [ ] **5.2** `backend/tests/test_auth.py`: 401 without token; wrong password; expired token
-- [ ] **5.3** `backend/tests/test_agent.py`: Fake LLM; no submit before confirm; cancel; double confirm; other user's thread rejected; Employee gets 403 on manager APIs; a request cannot be decided twice
-- [ ] **5.4** `backend/tests/eval_questions.json`: Replace [] with 20+ items: question, expected_source, should_abstain
-- [ ] **5.5** `backend/scripts/evaluate.py`: Run the questions; report retrieval hit rate and abstain accuracy; Tune chunk size, k and threshold; record results
-- [ ] **5.6** `docs/DEMO.md`: Script: policy question, leave request with confirm, manager approval, role block, off-topic abstain
-- [ ] **5.7** `README.md`: Overview, setup, run commands, architecture, limitations
+- [x] **5.1** `backend/tests/test_rag.py`: Chunk metadata kept; role filter works; abstains with no evidence
+- [x] **5.2** `backend/tests/test_auth.py`: 401 without token; wrong password; expired token
+- [x] **5.3** `backend/tests/test_agent.py`: Fake LLM; no submit before confirm; cancel; double confirm; other user's thread rejected; Employee gets 403 on manager APIs; a request cannot be decided twice
+- [x] **5.4** `backend/tests/eval_questions.json`: Replace [] with 20+ items: question, expected_source, should_abstain
+- [x] **5.5** `backend/scripts/evaluate.py`: Run the questions; report retrieval hit rate and abstain accuracy; Tune chunk size, k and threshold; record results
+- [x] **5.6** `docs/DEMO.md`: Script: policy question, leave request with confirm, manager approval, role block, off-topic abstain
+- [x] **5.7** `README.md`: Overview, setup, run commands, architecture, limitations
 
 **Done when:**
-- [ ] pytest passes
-- [ ] Evaluation results are written down
-- [ ] README lets a new person run the project
+- [x] pytest passes
+- [x] Evaluation results are written down
+- [x] README lets a new person run the project
 - [ ] Demo script rehearsed
 
 Then log the result and commit: `phase 5: testing and demo`

@@ -1,1 +1,134 @@
-[]
+[
+  {
+    "question": "How many days of casual leave do employees get per year?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How far in advance must I apply for casual leave?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "Does unused casual leave carry forward to the next year?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "When is a medical note required for sick leave?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "What time must I notify my manager if I am taking sick leave?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How many annual leave days can be carried forward and by when must they be used?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How many weeks of paid parental leave do primary caregivers receive?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How many public holidays does the company observe each year?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "When should a leave request be escalated to HR Operations?",
+    "expected_source": "leave_policy.md",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How many remote days per week are allowed under the hybrid work policy?",
+    "expected_source": "remote_work_policy.pdf",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "What are the core collaboration hours for hybrid employees?",
+    "expected_source": "remote_work_policy.pdf",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "What is the one-time home-office setup stipend and monthly internet allowance?",
+    "expected_source": "remote_work_policy.pdf",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How many days per year can an employee work from an approved domestic location?",
+    "expected_source": "remote_work_policy.pdf",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "What is the annual wellness reimbursement amount?",
+    "expected_source": "benefits_and_expenses.docx",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "How much is the annual learning and development budget and when is pre-approval needed?",
+    "expected_source": "benefits_and_expenses.docx",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "Within how many days must travel and meal expense claims be submitted?",
+    "expected_source": "benefits_and_expenses.docx",
+    "should_abstain": false,
+    "role": "employee"
+  },
+  {
+    "question": "What team coverage threshold must managers maintain before approving leave?",
+    "expected_source": "manager_guidelines.md",
+    "should_abstain": false,
+    "role": "manager"
+  },
+  {
+    "question": "Within how many working days should managers respond to leave requests?",
+    "expected_source": "manager_guidelines.md",
+    "should_abstain": false,
+    "role": "manager"
+  },
+  {
+    "question": "What is the recipe for baking chocolate chip cookies?",
+    "expected_source": null,
+    "should_abstain": true,
+    "role": "employee"
+  },
+  {
+    "question": "Who won the 2022 FIFA World Cup final?",
+    "expected_source": null,
+    "should_abstain": true,
+    "role": "employee"
+  },
+  {
+    "question": "How do I configure a Kubernetes ingress controller in AWS?",
+    "expected_source": null,
+    "should_abstain": true,
+    "role": "employee"
+  },
+  {
+    "question": "What is the stock ticker price of Acme Corp today?",
+    "expected_source": null,
+    "should_abstain": true,
+    "role": "employee"
+  }
+]

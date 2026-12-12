@@ -694,3 +694,129 @@ Entry format:
 - Commands run: `backend\.venv\Scripts\python.exe .../scratch/test_phase4_api.py`, `npm --prefix frontend run build`, `Remove-Item backend\hr.db; python -m scripts.seed`
 - Result: Full Phase 4 API flow and Vite production build verified cleanly; local hr.db reset and seeded. Live Bedrock + browser UI pass pending backend/.env update.
 - Next: phase 5 (step 5.1)
+
+
+### 2026-12-12 18:24 | step 5.1 | START
+- Who: Antigravity
+- Work: Implement pytest tests for chunk metadata, role filtering, and abstention in backend/tests/test_rag.py.
+- Commands run: pending
+- Result: pending
+- Next: step 5.2
+
+### 2026-12-12 18:24 | step 5.2 | START
+- Who: Antigravity
+- Work: Implement pytest tests for 401 without token, wrong password, and expired token in backend/tests/test_auth.py.
+- Commands run: pending
+- Result: pending
+- Next: step 5.3
+
+### 2026-12-12 18:24 | step 5.3 | START
+- Who: Antigravity
+- Work: Implement pytest tests with Fake LLM for confirm-before-submit, cancel, double confirm, thread ownership rejection, employee 403 on manager APIs, and double-decision 409 in backend/tests/test_agent.py.
+- Commands run: pending
+- Result: pending
+- Next: run pytest from backend/
+
+
+### 2026-12-12 18:30 | step 5.1-5.3 | BLOCKED
+- Who: Antigravity
+- Work: Implemented pytest tests in backend/tests/test_rag.py, test_auth.py, and test_agent.py, then ran `pytest -v`.
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: pytest 9.2.0 crashed at startup (`AttributeError: 'NodeId' object has no attribute '_str_cache'`) due to a Python 3.10.0 stdlib dataclasses bug (`slots=True, init=False` in `_pytest/nodeid.py`).
+- Next: ask user approval to pin `pytest==8.4.2` in `backend/requirements.txt` and install it in `backend/.venv` (plus remind about `backend/.env` Bedrock credentials for live tests).
+
+
+### 2026-12-12 18:35 | approval | DONE
+- Who: Antigravity (approved by user)
+- Work: User approved pinning `pytest==8.4.2` in backend/requirements.txt and installing it in backend/.venv, and added Bedrock API key to backend/.env (`us-east-1`).
+- Commands run: pending
+- Result: Approved.
+- Next: install pytest==8.4.2 and run pytest suite
+
+
+### 2026-12-12 18:40 | step 5.1 | DONE
+- Who: Antigravity
+- Work: Implemented RAG pytest suite in backend/tests/test_rag.py (metadata preservation, in-query role filtering, abstention without LLM).
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: 3/3 RAG tests passed (`11 passed in 29.12s`).
+- Next: step 5.4
+
+### 2026-12-12 18:40 | step 5.2 | DONE
+- Who: Antigravity
+- Work: Implemented auth pytest suite in backend/tests/test_auth.py (401 without token, wrong password, expired token, valid login).
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: 4/4 auth tests passed (`11 passed in 29.12s`).
+- Next: step 5.4
+
+### 2026-12-12 18:40 | step 5.3 | DONE
+- Who: Antigravity
+- Work: Implemented agent pytest suite in backend/tests/test_agent.py with FakeLLM (no submit before confirm, cancel, double confirm, cross-user thread 403, employee 403 on manager APIs, 409 on double decision).
+- Commands run: `Push-Location backend; .\.venv\Scripts\pytest.exe -v; Pop-Location`
+- Result: 4/4 agent tests passed (`11 passed in 29.12s`).
+- Next: steps 5.4 and 5.5
+
+### 2026-12-12 18:40 | step 5.4 | START
+- Who: Antigravity
+- Work: Populate backend/tests/eval_questions.json with 22 evaluation questions across MD, PDF, DOCX, manager guidelines, and off-topic abstention cases.
+- Commands run: pending
+- Result: pending
+- Next: step 5.5
+
+### 2026-12-12 18:40 | step 5.5 | START
+- Who: Antigravity
+- Work: Implement backend/scripts/evaluate.py to compute retrieval hit rate and abstain accuracy across chunk_size, k, and threshold configurations.
+- Commands run: pending
+- Result: pending
+- Next: run evaluate.py and record results
+
+
+### 2026-12-12 18:43 | step 5.4 | DONE
+- Who: Antigravity
+- Work: Populated backend/tests/eval_questions.json with 22 questions (18 answerable across MD/PDF/DOCX/manager guidelines, 4 off-topic abstention).
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.evaluate; Pop-Location`
+- Result: Loaded and evaluated all 22 items cleanly.
+- Next: step 5.6
+
+### 2026-12-12 18:43 | step 5.5 | DONE
+- Who: Antigravity
+- Work: Implemented backend/scripts/evaluate.py and ran retrieval hit-rate and abstain-accuracy sweep across 4 configs.
+- Commands run: `Push-Location backend; .\.venv\Scripts\python.exe -m scripts.evaluate; Pop-Location`
+- Result: All 4 configs achieved `hit_rate=18/18 (100.0%)`, `abstain_accuracy=4/4 (100.0%)`; kept default `chunk_size=800, overlap=120, k=4, threshold=0.30` (11 chunks).
+- Next: steps 5.6 and 5.7
+
+### 2026-12-12 18:43 | step 5.6 | START
+- Who: Antigravity
+- Work: Write end-to-end demo script in docs/DEMO.md.
+- Commands run: pending
+- Result: pending
+- Next: step 5.7
+
+### 2026-12-12 18:43 | step 5.7 | START
+- Who: Antigravity
+- Work: Write overview, setup, run commands, architecture, evaluation summary, and limitations in README.md.
+- Commands run: pending
+- Result: pending
+- Next: configure BEDROCK_MODEL_ID/AWS_REGION and run live Bedrock + E2E verification
+
+
+### 2026-12-12 18:45 | step 5.6 | DONE
+- Who: Antigravity
+- Work: Created end-to-end demo script in docs/DEMO.md covering policy Q&A, role block, off-topic abstention, confirmed leave flow, and manager approval.
+- Commands run: file created
+- Result: docs/DEMO.md written cleanly.
+- Next: step 5.7
+
+### 2026-12-12 18:45 | step 5.7 | DONE
+- Who: Antigravity
+- Work: Wrote overview, architecture, setup, run commands, evaluation results, and limitations in README.md.
+- Commands run: file created
+- Result: README.md complete.
+- Next: discover Bedrock inference profile in us-east-1, update AWS_REGION/BEDROCK_MODEL_ID in backend/.env, and run live Bedrock + E2E verification
+
+
+### 2026-12-12 18:47 | step 1.2 & 2.7 | BLOCKED
+- Who: Antigravity
+- Work: Checked whether AWS_BEARER_TOKEN_BEDROCK is present in backend/.env via python-dotenv (`bool(...)` check only, no secret logged).
+- Commands run: `backend\.venv\Scripts\python.exe .../scratch/check_bedrock.py`
+- Result: `Has bearer token: False`, `AWS_REGION: ''`, `BEDROCK_MODEL_ID: ''` (file likely unsaved in editor or token not yet set on `AWS_BEARER_TOKEN_BEDROCK=`).
+- Next: ask user to save `backend/.env` with `AWS_BEARER_TOKEN_BEDROCK` set, then verify `us-east-1` model and run live Bedrock + E2E UI check.
