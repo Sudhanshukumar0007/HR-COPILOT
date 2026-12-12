@@ -81,7 +81,7 @@ The backend is configured for Render and the frontend for Vercel.
 
 1. Create the web service from `render.yaml` or connect the repository and set the root directory to `backend`.
 2. Set `GROQ_API_KEY`, `FRONTEND_ORIGIN`, and `PYTHON_VERSION=3.11.11` in Render environment variables. Render generates `JWT_SECRET`; do not commit secrets.
-3. Set `DATABASE_URL` to the Supabase PostgreSQL connection string with SSL enabled, for example `postgresql+psycopg://...?...sslmode=require`. Do not put the URL in `render.yaml` or Git.
+3. Set `DATABASE_URL` to Supabase's **Session Pooler** connection string from `Connect` → `Session Pooler`, with SSL enabled. Use the pooler host (`...pooler.supabase.com`), not the direct `db.<project-ref>.supabase.co` host, because Render Free may not have IPv6 connectivity. Do not put the URL in `render.yaml` or Git.
 4. Keep the persistent disk enabled for Chroma data under `backend/data/chroma_db`.
 5. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
 
