@@ -85,6 +85,8 @@ The backend is configured for Render and the frontend for Vercel.
 4. Keep the persistent disk enabled for Chroma data under `backend/data/chroma_db`.
 5. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
 
+For Render's 512 MB instance, set `EMBEDDING_PROVIDER=hf`, `EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2`, and a fine-grained `HF_TOKEN` with Inference Providers permission. Hugging Face then generates embeddings remotely, so Render does not load Torch or the local sentence-transformer model. Use the same model when creating the Chroma index and serving queries. The simplest deployment flow is to run `python -m scripts.ingest` once in the Render service shell with these settings, then run `python -m scripts.seed`.
+
 ### Vercel frontend
 
 1. Import the repository into Vercel and set the project root directory to `frontend`.

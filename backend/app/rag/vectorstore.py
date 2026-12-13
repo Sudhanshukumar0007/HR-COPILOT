@@ -3,8 +3,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from langchain_chroma import Chroma
+from langchain_core.embeddings import Embeddings
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
+from huggingface_hub import InferenceClient
 
 from app.config import get_settings
 
@@ -12,18 +14,51 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 COLLECTION_NAME = "hr_policies"
 
 
+class HuggingFaceRemoteEmbeddings(Embeddings):
+    """Use Hugging Face hosted feature extraction without loading Torch locally."""
+
+    def __init__(self, model_name: str, token: str) -> None:
+        if not token:
+            raise ValueError("HF_TOKEN is required when EMBEDDING_PROVIDER=hf")
+        self.model_name = model_name
+        self.client = InferenceClient(api_key=token, provider="auto")
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        result = self.client.feature_extraction(
+            texts,
+            model=self.model_name,
+            normalize=True,
+        )
+        vectors = result.tolist()
+        if vectors and isinstance(vectors[0][0], list):
+            vectors = [
+                [sum(values) / len(values) for values in zip(*vector)]
+                for vector in vectors
+            ]
+        return vectors
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([text])[0]
+
+
 @lru_cache
-def get_embeddings() -> HuggingFaceEmbeddings:
-    """Return cached sentence-transformers embeddings model."""
+def get_embeddings() -> Embeddings:
+    """Return the configured local or hosted embedding implementation."""
+    settings = get_settings()
+    if settings.embedding_provider.lower() == "hf":
+        return HuggingFaceRemoteEmbeddings(settings.embedding_model, settings.hf_token)
     try:
         return HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",
+            model_name=settings.embedding_model,
             model_kwargs={"local_files_only": True},
             encode_kwargs={"normalize_embeddings": True},
         )
     except OSError:
         return HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",
+            model_name=settings.embedding_model,
             encode_kwargs={"normalize_embeddings": True},
         )
 
