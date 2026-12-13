@@ -24,7 +24,9 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
     embedding_provider: str = "local"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    hf_token: str = ""
+    gemini_api_key: str = ""
+    gemini_embedding_model: str = "gemini-embedding-001"
+    gemini_embedding_dimensions: int = 768
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE),

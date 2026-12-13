@@ -1,12 +1,11 @@
 import hashlib
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
-from huggingface_hub import InferenceClient
 
 from app.config import get_settings
 
@@ -14,42 +13,64 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 COLLECTION_NAME = "hr_policies"
 
 
-class HuggingFaceRemoteEmbeddings(Embeddings):
-    """Use Hugging Face hosted feature extraction without loading Torch locally."""
+class GeminiEmbeddings(Embeddings):
+    """Use Google's Gemini embedding API for documents and retrieval queries."""
 
-    def __init__(self, model_name: str, token: str) -> None:
-        if not token:
-            raise ValueError("HF_TOKEN is required when EMBEDDING_PROVIDER=hf")
+    def __init__(
+        self,
+        model_name: str,
+        api_key: str,
+        dimensions: int,
+        client: Any | None = None,
+    ) -> None:
+        if not api_key and client is None:
+            raise ValueError("GEMINI_API_KEY is required when EMBEDDING_PROVIDER=gemini")
         self.model_name = model_name
-        self.client = InferenceClient(api_key=token, provider="auto")
+        self.dimensions = dimensions
+        self._types = None
+        if client is None:
+            from google import genai
+            from google.genai import types
 
-    def _embed(self, texts: list[str]) -> list[list[float]]:
-        result = self.client.feature_extraction(
-            texts,
-            model=self.model_name,
-            normalize=True,
+            client = genai.Client(api_key=api_key)
+            self._types = types
+        self.client = client
+
+    def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+        config = (
+            self._types.EmbedContentConfig(
+                task_type=task_type,
+                output_dimensionality=self.dimensions,
+            )
+            if self._types is not None
+            else {"task_type": task_type, "output_dimensionality": self.dimensions}
         )
-        vectors = result.tolist()
-        if vectors and isinstance(vectors[0][0], list):
-            vectors = [
-                [sum(values) / len(values) for values in zip(*vector)]
-                for vector in vectors
-            ]
-        return vectors
+        result = self.client.models.embed_content(
+            model=self.model_name,
+            contents=texts,
+            config=config,
+        )
+        return [list(embedding.values) for embedding in result.embeddings]
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return self._embed(texts)
+        return self._embed(texts, "RETRIEVAL_DOCUMENT")
 
     def embed_query(self, text: str) -> list[float]:
-        return self._embed([text])[0]
+        return self._embed([text], "RETRIEVAL_QUERY")[0]
 
 
 @lru_cache
 def get_embeddings() -> Embeddings:
-    """Return the configured local or hosted embedding implementation."""
+    """Return the configured local or Gemini embedding implementation."""
     settings = get_settings()
-    if settings.embedding_provider.lower() == "hf":
-        return HuggingFaceRemoteEmbeddings(settings.embedding_model, settings.hf_token)
+    if settings.embedding_provider.lower() == "gemini":
+        return GeminiEmbeddings(
+            model_name=settings.gemini_embedding_model,
+            api_key=settings.gemini_api_key,
+            dimensions=settings.gemini_embedding_dimensions,
+        )
+    from langchain_huggingface import HuggingFaceEmbeddings
+
     try:
         return HuggingFaceEmbeddings(
             model_name=settings.embedding_model,

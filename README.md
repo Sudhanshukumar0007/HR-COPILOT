@@ -10,7 +10,7 @@ React (Vite) ──► FastAPI (/api) ──► LangGraph StateGraph (SQLite Che
          ┌───────────────────────────────┼───────────────────────────────┐
          ▼                               ▼                               ▼
    RAG Pipeline                   Mock HR Tools                  Manager Approval API
-(Chroma + MiniLM +           (SQLite: LeaveBalance,             (RBAC 403 / Single-Tx
+(Chroma + Gemini +           (SQLite: LeaveBalance,              (RBAC 403 / Single-Tx
     Groq LLM)                 LeaveRequest, AuditLog)            Balance Deduction)
 ```
 
@@ -43,6 +43,7 @@ Copy `.env.example` to `backend/.env` and fill in your values:
 - `GROQ_MODEL_ID` (default: `openai/gpt-oss-120b`)
 - `JWT_SECRET` (random secret string)
 - `PYTHON_VERSION` (`3.11.11` for the deployment environment)
+- `GEMINI_API_KEY` when using Gemini embeddings
 
 Index policy documents and seed the prototype users:
 
@@ -85,7 +86,7 @@ The backend is configured for Render and the frontend for Vercel.
 4. Keep the persistent disk enabled for Chroma data under `backend/data/chroma_db`.
 5. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
 
-For Render's 512 MB instance, set `EMBEDDING_PROVIDER=hf`, `EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2`, and a fine-grained `HF_TOKEN` with Inference Providers permission. Hugging Face then generates embeddings remotely, so Render does not load Torch or the local sentence-transformer model. Use the same model when creating the Chroma index and serving queries. The simplest deployment flow is to run `python -m scripts.ingest` once in the Render service shell with these settings, then run `python -m scripts.seed`.
+For Render's 512 MB instance, `render.yaml` selects Gemini embeddings with `EMBEDDING_PROVIDER=gemini`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`, and `GEMINI_EMBEDDING_DIMENSIONS=768`. Add `GEMINI_API_KEY` as a Render secret. Gemini generates embeddings remotely, so Render does not load the local Torch/sentence-transformer model. Run `python -m scripts.ingest` once in the Render service shell after setting the key, then run `python -m scripts.seed`; keep the Chroma persistent disk enabled so later deploys reuse the index.
 
 ### Vercel frontend
 
@@ -111,7 +112,7 @@ cd backend
 python -m scripts.evaluate
 ```
 
-Latest measured evaluation results (`all-MiniLM-L6-v2`, cosine similarity):
+Latest measured evaluation results (`all-MiniLM-L6-v2`, cosine similarity, local provider):
 - `chunk_size=800, overlap=120, k=4, threshold=0.30` (11 chunks): **18/18 (100.0%)** retrieval hit rate, **4/4 (100.0%)** abstain accuracy.
 
 ## Demo Walkthrough

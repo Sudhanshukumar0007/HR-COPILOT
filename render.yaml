@@ -27,8 +27,10 @@ services:
       - key: CHROMA_DIR
         value: ./data/chroma_db
       - key: EMBEDDING_PROVIDER
-        value: hf
-      - key: EMBEDDING_MODEL
-        value: sentence-transformers/all-MiniLM-L6-v2
-      - key: HF_TOKEN
+        value: gemini
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: GEMINI_EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: GEMINI_API_KEY
         sync: false

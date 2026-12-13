@@ -4,7 +4,7 @@ from app.rag.chain import ABSTAIN_MESSAGE, answer
 from app.rag.chunker import split
 from app.rag.loader import load_documents
 from app.rag.retriever import retrieve
-from app.rag.vectorstore import get_store, upsert
+from app.rag.vectorstore import GeminiEmbeddings, get_store, upsert
 
 POLICIES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "policies"
 
@@ -12,6 +12,36 @@ POLICIES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "policie
 class ExplodingLLM:
     def invoke(self, _messages):
         raise AssertionError("LLM must not be called when there is no evidence")
+
+
+class FakeEmbeddingClient:
+    class Models:
+        @staticmethod
+        def embed_content(*, model, contents, config):
+            assert model == "gemini-embedding-001"
+            assert config == {
+                "task_type": "RETRIEVAL_QUERY",
+                "output_dimensionality": 768,
+            }
+            texts = contents if isinstance(contents, list) else [contents]
+            return type(
+                "Response",
+                (),
+                {"embeddings": [type("Embedding", (), {"values": [float(len(text))]})() for text in texts]},
+            )()
+
+    models = Models()
+
+
+def test_gemini_embedding_adapter_uses_retrieval_query_config():
+    embeddings = GeminiEmbeddings(
+        model_name="gemini-embedding-001",
+        api_key="test-only",
+        dimensions=768,
+        client=FakeEmbeddingClient(),
+    )
+
+    assert embeddings.embed_query("casual leave") == [12.0]
 
 
 def test_chunk_metadata_preserved():
