@@ -43,7 +43,7 @@ Copy `.env.example` to `backend/.env` and fill in your values:
 - `GROQ_MODEL_ID` (default: `openai/gpt-oss-120b`)
 - `JWT_SECRET` (random secret string)
 - `PYTHON_VERSION` (`3.11.11` for the deployment environment)
-- `GEMINI_API_KEY` when using Gemini embeddings
+- `GEMINI_API_KEY` for the required Gemini embedding service
 
 Index policy documents and seed the prototype users:
 
@@ -86,7 +86,7 @@ The backend is configured for Render and the frontend for Vercel.
 4. Keep the persistent disk enabled for Chroma data under `backend/data/chroma_db`.
 5. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
 
-For Render's 512 MB instance, `render.yaml` selects Gemini embeddings with `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` and `GEMINI_EMBEDDING_DIMENSIONS=768`. Add `GEMINI_API_KEY` as a Render secret. The application has no local embedding fallback, so Render does not install or load the Torch/sentence-transformer stack. Run `python -m scripts.ingest` once in the Render service shell after setting the key, then run `python -m scripts.seed`; keep the Chroma persistent disk enabled so later deploys reuse the index.
+For Render's 512 MB instance, `render.yaml` selects Gemini embeddings with `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` and `GEMINI_EMBEDDING_DIMENSIONS=768`. Add `GEMINI_API_KEY` as a Render secret. Gemini is the only embedding implementation; the project no longer installs or loads a local Torch/sentence-transformer model. Run ingestion once after setting the key, then keep the persistent disk enabled so later deploys reuse `backend/data/chroma_db`. If the embedding model or dimensions change, rebuild the Chroma index because vector spaces are incompatible.
 
 ### Vercel frontend
 
@@ -112,8 +112,10 @@ cd backend
 python -m scripts.evaluate
 ```
 
-Latest measured evaluation results (previous `all-MiniLM-L6-v2` local baseline, cosine similarity):
+Historical local MiniLM baseline (not a Gemini evaluation):
 - `chunk_size=800, overlap=120, k=4, threshold=0.30` (11 chunks): **18/18 (100.0%)** retrieval hit rate, **4/4 (100.0%)** abstain accuracy.
+
+The current automated verification suite passes all 20 backend tests. A live Gemini evaluation requires a configured `GEMINI_API_KEY` and is not run in CI.
 
 ## Demo Walkthrough
 
