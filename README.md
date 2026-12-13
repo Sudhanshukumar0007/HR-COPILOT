@@ -86,7 +86,7 @@ The backend is configured for Render and the frontend for Vercel.
 4. Keep the persistent disk enabled for Chroma data under `backend/data/chroma_db`.
 5. After the first deploy, run the one-time commands from the backend service shell: `python -m scripts.ingest` and `python -m scripts.seed`.
 
-For Render's 512 MB instance, `render.yaml` selects Gemini embeddings with `EMBEDDING_PROVIDER=gemini`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`, and `GEMINI_EMBEDDING_DIMENSIONS=768`. Add `GEMINI_API_KEY` as a Render secret. Gemini generates embeddings remotely, so Render does not load the local Torch/sentence-transformer model. Run `python -m scripts.ingest` once in the Render service shell after setting the key, then run `python -m scripts.seed`; keep the Chroma persistent disk enabled so later deploys reuse the index.
+For Render's 512 MB instance, `render.yaml` selects Gemini embeddings with `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` and `GEMINI_EMBEDDING_DIMENSIONS=768`. Add `GEMINI_API_KEY` as a Render secret. The application has no local embedding fallback, so Render does not install or load the Torch/sentence-transformer stack. Run `python -m scripts.ingest` once in the Render service shell after setting the key, then run `python -m scripts.seed`; keep the Chroma persistent disk enabled so later deploys reuse the index.
 
 ### Vercel frontend
 
@@ -112,7 +112,7 @@ cd backend
 python -m scripts.evaluate
 ```
 
-Latest measured evaluation results (`all-MiniLM-L6-v2`, cosine similarity, local provider):
+Latest measured evaluation results (previous `all-MiniLM-L6-v2` local baseline, cosine similarity):
 - `chunk_size=800, overlap=120, k=4, threshold=0.30` (11 chunks): **18/18 (100.0%)** retrieval hit rate, **4/4 (100.0%)** abstain accuracy.
 
 ## Demo Walkthrough

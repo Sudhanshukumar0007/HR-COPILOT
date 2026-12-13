@@ -26,8 +26,6 @@ services:
         sync: false
       - key: CHROMA_DIR
         value: ./data/chroma_db
-      - key: EMBEDDING_PROVIDER
-        value: gemini
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
       - key: GEMINI_EMBEDDING_DIMENSIONS

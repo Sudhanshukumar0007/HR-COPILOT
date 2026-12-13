@@ -1,4 +1,9 @@
+import hashlib
+import math
+import re
 from pathlib import Path
+
+from langchain_core.embeddings import Embeddings
 
 from app.rag.chain import ABSTAIN_MESSAGE, answer
 from app.rag.chunker import split
@@ -33,6 +38,25 @@ class FakeEmbeddingClient:
     models = Models()
 
 
+class TestEmbeddings(Embeddings):
+    """Small deterministic test-only vectors; production uses Gemini exclusively."""
+
+    @staticmethod
+    def _embed(text: str) -> list[float]:
+        vector = [0.0] * 2048
+        for token in re.findall(r"[a-z0-9]+", text.lower()):
+            index = int(hashlib.sha256(token.encode()).hexdigest()[:8], 16) % len(vector)
+            vector[index] += 1.0
+        norm = math.sqrt(sum(value * value for value in vector)) or 1.0
+        return [value / norm for value in vector]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed(text) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed(text)
+
+
 def test_gemini_embedding_adapter_uses_retrieval_query_config():
     embeddings = GeminiEmbeddings(
         model_name="gemini-embedding-001",
@@ -60,7 +84,7 @@ def test_chunk_metadata_preserved():
 
 
 def test_role_filter_blocks_manager_docs_for_employee(tmp_path):
-    store = get_store(tmp_path / "chroma")
+    store = get_store(tmp_path / "chroma", embedding_function=TestEmbeddings())
     chunks = split(load_documents(POLICIES_DIR))
     upsert(chunks, store=store)
 
@@ -74,7 +98,7 @@ def test_role_filter_blocks_manager_docs_for_employee(tmp_path):
 
 
 def test_abstains_without_llm_when_no_evidence(tmp_path):
-    store = get_store(tmp_path / "chroma")
+    store = get_store(tmp_path / "chroma", embedding_function=TestEmbeddings())
     chunks = split(load_documents(POLICIES_DIR))
     upsert(chunks, store=store)
 

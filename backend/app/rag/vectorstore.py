@@ -24,7 +24,7 @@ class GeminiEmbeddings(Embeddings):
         client: Any | None = None,
     ) -> None:
         if not api_key and client is None:
-            raise ValueError("GEMINI_API_KEY is required when EMBEDDING_PROVIDER=gemini")
+            raise ValueError("GEMINI_API_KEY is required for policy embeddings")
         self.model_name = model_name
         self.dimensions = dimensions
         self._types = None
@@ -61,27 +61,13 @@ class GeminiEmbeddings(Embeddings):
 
 @lru_cache
 def get_embeddings() -> Embeddings:
-    """Return the configured local or Gemini embedding implementation."""
+    """Return the Gemini embedding implementation used by the application."""
     settings = get_settings()
-    if settings.embedding_provider.lower() == "gemini":
-        return GeminiEmbeddings(
-            model_name=settings.gemini_embedding_model,
-            api_key=settings.gemini_api_key,
-            dimensions=settings.gemini_embedding_dimensions,
-        )
-    from langchain_huggingface import HuggingFaceEmbeddings
-
-    try:
-        return HuggingFaceEmbeddings(
-            model_name=settings.embedding_model,
-            model_kwargs={"local_files_only": True},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-    except OSError:
-        return HuggingFaceEmbeddings(
-            model_name=settings.embedding_model,
-            encode_kwargs={"normalize_embeddings": True},
-        )
+    return GeminiEmbeddings(
+        model_name=settings.gemini_embedding_model,
+        api_key=settings.gemini_api_key,
+        dimensions=settings.gemini_embedding_dimensions,
+    )
 
 
 def _resolve_persist_dir(persist_directory: str | Path | None = None) -> str:
@@ -92,11 +78,14 @@ def _resolve_persist_dir(persist_directory: str | Path | None = None) -> str:
     return str(raw)
 
 
-def get_store(persist_directory: str | Path | None = None) -> Chroma:
+def get_store(
+    persist_directory: str | Path | None = None,
+    embedding_function: Embeddings | None = None,
+) -> Chroma:
     """Return persistent Chroma vector store configured for cosine similarity."""
     return Chroma(
         collection_name=COLLECTION_NAME,
-        embedding_function=get_embeddings(),
+        embedding_function=embedding_function or get_embeddings(),
         persist_directory=_resolve_persist_dir(persist_directory),
         collection_metadata={"hnsw:space": "cosine"},
     )

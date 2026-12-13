@@ -22,8 +22,6 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./hr.db"
     chroma_dir: str = "./chroma_db"
     frontend_origin: str = "http://localhost:5173"
-    embedding_provider: str = "local"
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     gemini_api_key: str = ""
     gemini_embedding_model: str = "gemini-embedding-001"
     gemini_embedding_dimensions: int = 768
