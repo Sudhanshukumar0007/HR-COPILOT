@@ -121,6 +121,10 @@ The current automated verification suite passes all 20 backend tests. A live Gem
 
 See [docs/DEMO.md](docs/DEMO.md) for the step-by-step live demo script.
 
+### Demo video
+
+Watch the [demo video on Google Drive](https://drive.google.com/file/d/1-VE8bkUlkVf86U7_wHXyW0Bu4vh-JBR2/view?usp=sharing). The original `Agentic_ai_ese_demo.mp4` remains local and is not committed because it is approximately 461 MB.
+
 See [audit.md](audit.md) for the latest project audit and follow-up recommendations.
 
 ## Limitations (Prototype)
