@@ -20,6 +20,8 @@ class ChatResponse(BaseModel):
     pending_action: dict[str, Any] | None = None
     ui: dict[str, Any] | None = None
     trace: list[str] = Field(default_factory=list)
+    verification_status: str | None = None
+    answer_source: str | None = None
 
 
 class ConfirmRequest(BaseModel):

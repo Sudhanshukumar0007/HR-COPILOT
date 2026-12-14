@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_embedding_model: str = "gemini-embedding-001"
     gemini_embedding_dimensions: int = 768
+    tavily_api_key: str = ""
+    tavily_api_url: str = "https://api.tavily.com/search"
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE),

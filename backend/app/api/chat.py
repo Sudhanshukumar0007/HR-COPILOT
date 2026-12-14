@@ -55,6 +55,8 @@ def chat(
         pending_action=result["pending_action"],
         ui=result.get("ui"),
         trace=result.get("trace", []),
+        verification_status=result.get("verification_status"),
+        answer_source=result.get("answer_source"),
     )
 
 
@@ -92,6 +94,8 @@ def chat_form(
         pending_action=result["pending_action"],
         ui=result.get("ui"),
         trace=result.get("trace", []),
+        verification_status=result.get("verification_status"),
+        answer_source=result.get("answer_source"),
     )
 
 
@@ -128,4 +132,6 @@ def chat_confirm(
         pending_action=result["pending_action"],
         ui=result.get("ui"),
         trace=result.get("trace", []),
+        verification_status=result.get("verification_status"),
+        answer_source=result.get("answer_source"),
     )

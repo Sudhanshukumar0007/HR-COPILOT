@@ -50,6 +50,8 @@ export default function Chat({ user, onOpenManager }) {
           content: response.answer,
           sources: response.sources || [],
           trace: response.trace || [],
+           verificationStatus: response.verification_status || null,
+           answerSource: response.answer_source || null,
         },
       ]);
       setPendingAction(response.pending_action || null);
@@ -104,6 +106,8 @@ export default function Chat({ user, onOpenManager }) {
             content: response.answer,
             sources: response.sources || [],
             trace: response.trace || [],
+            verificationStatus: response.verification_status || null,
+            answerSource: response.answer_source || null,
           },
         ]);
       }
@@ -154,6 +158,8 @@ export default function Chat({ user, onOpenManager }) {
           content: response.answer,
           sources: response.sources || [],
           trace: response.trace || [],
+           verificationStatus: response.verification_status || null,
+           answerSource: response.answer_source || null,
         },
       ]);
     } catch (err) {

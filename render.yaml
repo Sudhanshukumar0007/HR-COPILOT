@@ -16,6 +16,8 @@ services:
         sync: false
       - key: GROQ_MODEL_ID
         value: openai/gpt-oss-120b
+      - key: TAVILY_API_KEY
+        sync: false
       - key: PYTHON_VERSION
         value: 3.11.11
       - key: JWT_SECRET

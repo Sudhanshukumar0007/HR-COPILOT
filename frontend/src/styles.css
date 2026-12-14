@@ -218,6 +218,19 @@ input:focus {
   word-break: break-word;
 }
 
+.verification-status {
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.verification-grounded { color: #166534; }
+.verification-web_sourced,
+.verification-web_sourced_partial { color: #1d4ed8; }
+.verification-partial { color: #92400e; }
+.verification-unsupported,
+.verification-verification_failed { color: #991b1b; }
+
 .sources {
   margin-top: 0.65rem;
   padding-top: 0.5rem;

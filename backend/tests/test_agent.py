@@ -330,6 +330,8 @@ def test_apply_leave_opens_prefilled_form_validates_and_confirms(env):
     )
     assert c1.status_code == 200
     assert c2.status_code == 200
+    assert c1.json()["verification_status"] is None
+    assert "submitted" in c1.json()["answer"].lower()
     with Session() as db:
         assert db.query(LeaveRequest).count() == 1
 

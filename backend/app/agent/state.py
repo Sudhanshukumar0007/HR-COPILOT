@@ -12,6 +12,11 @@ class AgentState(TypedDict, total=False):
     role: str
     tool_calls_count: int
     sources: list[dict[str, str]]
+    evidence: list[dict[str, str]]
+    verification_required: bool
+    verification_status: str | None
+    answer_source: str | None
+    query: str
     pending_action: dict[str, Any] | None
     pending_write: dict[str, Any] | None
     ui: dict[str, Any] | None

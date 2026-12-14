@@ -18,6 +18,7 @@ from app.agent.nodes import (
     confirm_write,
     execute_write,
     tools_node,
+    verify_answer,
 )
 from app.agent.state import AgentState
 from app.db import ChatThread, SessionLocal
@@ -54,7 +55,7 @@ def _route_after_agent(state: AgentState) -> str:
     last_msg = state["messages"][-1]
     if getattr(last_msg, "tool_calls", None):
         return "tools"
-    return "end"
+    return "verify" if state.get("verification_required") else "end"
 
 
 def _route_after_tools(state: AgentState) -> str:
@@ -111,13 +112,15 @@ def build_graph(
         "execute_write",
         lambda s, config: execute_write(s, config=config, db=db),
     )
+    graph.add_node("verify", lambda s: verify_answer(s, llm=llm))
 
     graph.add_edge(START, "agent")
     graph.add_conditional_edges(
         "agent",
         _route_after_agent,
-        {"tools": "tools", "end": END},
+        {"tools": "tools", "verify": "verify", "end": END},
     )
+    graph.add_edge("verify", END)
     graph.add_conditional_edges(
         "tools",
         _route_after_tools,
@@ -213,6 +216,8 @@ def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
                 "pending_action": None,
                 "ui": intr,
                 "trace": result.get("trace", []),
+                "verification_status": result.get("verification_status"),
+                "answer_source": result.get("answer_source"),
             }
         return {
             "answer": _format_confirm_prompt(intr),
@@ -220,6 +225,8 @@ def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
             "pending_action": intr,
             "ui": None,
             "trace": result.get("trace", []),
+            "verification_status": result.get("verification_status"),
+            "answer_source": result.get("answer_source"),
         }
 
     return {
@@ -228,6 +235,8 @@ def _format_graph_output(result: dict[str, Any]) -> dict[str, Any]:
         "pending_action": None,
         "ui": None,
         "trace": result.get("trace", []),
+        "verification_status": result.get("verification_status"),
+        "answer_source": result.get("answer_source"),
     }
 
 
@@ -266,6 +275,11 @@ def run_chat_turn(
             "role": role,
             "tool_calls_count": 0,
             "sources": [],
+            "evidence": [],
+            "verification_required": False,
+            "verification_status": None,
+            "answer_source": None,
+            "query": message,
             "pending_action": None,
             "pending_write": None,
             "ui": None,
